@@ -2,6 +2,8 @@
 
 # SKYLINE REFLEX
 
+![SKYLINE REFLEX gameplay: attract screen, flick duel against a pro-data rival, result card](assets/demo.gif)
+
 **A 70-second reaction and aim arcade for event booths: fair, fast, fully offline, and scored against aggregated pro-match data.**
 
 
