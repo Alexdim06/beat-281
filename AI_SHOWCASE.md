@@ -50,7 +50,7 @@ Rules shared by all: zero cost, no raw GRID data in the repo, original names and
 3. **Medium, empty game recorded.** Starting and doing nothing for 67 s produced a 0-point entry, a "#1 TODAY" screen and "Median reaction 0 ms".
 4. **Medium, pro comparison missing** at that moment (waiting on data permission); later filled by the aggregate.
 
-<!-- TODO: after QA round 2, add which of these were fixed and the new test counts. -->
+Result: items 1-4 were fixed before round 3 (100 ms reaction floor, separate autoplay leaderboard namespace, idle runs not saved, test hooks only with `?test`/`?autoplay`). Later rounds raised readiness from 44% to 61% (round 3); the suite grew from 41 to 103 tests (Vitest 71, Python 12, Playwright 20) with a 500-game endurance run and zero errors.
 
 ## JetBrains evidence
 
@@ -71,4 +71,8 @@ Used as the IDE for the project and its integrated terminal for `npm test` and `
 
 ## Lessons
 
-- TODO: 3 to 5 lessons after the project is finished (what to delegate to agents, what to keep human, how QA independence helped).
+1. **Count things.** Junie's first attempt rewrote two tests instead of adding four; only counting tests before and after caught it.
+2. **Keep QA independent.** The independent QA pass found the missing 100 ms floor that made "beat the pros" trivially cheatable by a bot.
+3. **Give agents a "do not change" file.** Both Junie and Air tasks named files that must stay untouched, and the diffs confirmed it.
+4. **Humans own the claims.** Source labels, brand wording ("Unofficial entry") and licence terms were decided by a person, not generated.
+5. **Real data needs a licence check.** Raw GRID data never enters the repo; only aggregates do.
