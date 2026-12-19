@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareToPros, compareWith, shareSlower } from './benchmarks';
+import { compareToPros, compareWith, factsFrom, proFacts, shareSlower } from './benchmarks';
 import data from './pro-benchmarks.json';
 
 // Fake, synthetic table: quantiles 100, 104, ..., 500 ms (uniform). Not real data.
@@ -34,5 +34,14 @@ describe('benchmarks', () => {
     const r = compareToPros(250);
     if (!data.available) expect(r).toBeNull();
     else expect(r!.percentile).toBeGreaterThanOrEqual(1);
+  });
+
+  it('builds attract facts from the table, nothing when unavailable', () => {
+    const f = factsFrom(fake);
+    expect(f[0]).toContain('300 ms');
+    expect(f[1]).toContain('140 ms');
+    expect(f[3]).toContain('5,000');
+    expect(factsFrom({ available: false })).toEqual([]);
+    expect(proFacts().length).toBeGreaterThan(0);
   });
 });

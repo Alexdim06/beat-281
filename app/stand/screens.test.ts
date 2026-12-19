@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RunResult } from '../contracts';
-import { drawAttract, drawBoard, drawHud, drawResult, proDetail, proLine } from './screens';
+import { cardPayload, drawAttract, drawBoard, drawCard, drawCombo, drawHud, drawResult, drawTierFlash, proDetail, proLine } from './screens';
 
 // Any method is a no-op; measureText/createLinearGradient return usable stubs; props are settable.
 function mockCtx(): CanvasRenderingContext2D {
@@ -36,6 +36,9 @@ describe('screens', () => {
         for (const p of ['flick', 'track', 'gonogo'] as const) drawHud(ctx, w, h, p, 1, 4000, 1200);
         drawResult(ctx, w, h, 600, run, 3, { percentile: 61.7, n: 48210, metricLabel: 'first-duel reaction', source: 'pro tier-1 matches 2025-26 (GRID)' }, 9.2);
         drawResult(ctx, w, h, 0, { ...run, phases: [] }, null, null, 0);
+        for (const t of [0, 6500, 13000, 19000]) drawAttract(ctx, w, h, t, top, { date: '2026-12-19', best: 9000, games: 3, facts: ['a', 'b', 'c', 'd'] });
+        drawCombo(ctx, w, h, 12); drawTierFlash(ctx, w, h, 'ELITE 187 ms', 0, 100);
+        drawResult(ctx, w, h, 600, run, 3, null, 5, { title: 'Gold', rankIndex: 2, date: '2026-12-19', best: 9000, games: 3, card: null, qr: [[true, false], [false, true]] });
         drawBoard(ctx, w, h, 0, top, 2, 0.5);
         drawBoard(ctx, w, h, 0, [], null, 0);
       }).not.toThrow();
@@ -50,5 +53,11 @@ describe('screens', () => {
     expect(proDetail(real)).toBe('hit taken → first hit back · n = 8,915 · GRID pro data 2025');
     expect(proDetail({ ...real, metricLabel: 'first-duel reaction' })).toBe('n = 8,915 · GRID pro data 2025');
     expect(proLine(null)).not.toMatch(/Faster/);
+  });
+
+  it('draws the result card and builds a short anonymous QR payload', () => {
+    const d = { callsign: 'NEON-FOX-42', total: 5432, title: 'Gold', medianMs: 231.4, proText: 'Faster than 57%', date: '2026-12-19', qr: [[true]] };
+    expect(() => drawCard(mockCtx(), d)).not.toThrow();
+    expect(cardPayload(d)).toBe('SKYLINE|NEON-FOX-42|5432|Gold|231|2026-12-19');
   });
 });

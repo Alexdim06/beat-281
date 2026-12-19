@@ -12,7 +12,6 @@ tools/grid/out/
 *.zst
 *.csv
 qa-local/
-AI_SHOWCASE.md
 docs/*
 !docs/jetbrains/
 

@@ -1,6 +1,20 @@
 // Procedural WebAudio SFX (oscillators + noise, no files). One AudioContext, created on first gesture.
 // Every call is a silent no-op when WebAudio is unavailable (jsdom, locked-down browsers).
 let ctx: AudioContext | null = null;
+let muted = false;
+const MUTE_KEY = 'skyline:muted';
+try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch { /* storage blocked */ }
+
+export const isMuted = () => muted;
+/** Toggle (or set) mute; the choice is remembered across reloads. Returns the new state. */
+export function toggleMute(force?: boolean): boolean {
+  muted = force ?? !muted;
+  try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* ignore */ }
+  return muted;
+}
+
+/** Combo tick pitch: one semitone per combo step from 660 Hz, capped at one octave and a half. */
+export const comboFreq = (combo: number) => 660 * 2 ** (Math.min(Math.max(combo, 1) - 1, 18) / 12);
 let noise: AudioBuffer | null = null;
 
 export function unlockAudio(): void {
@@ -15,7 +29,7 @@ export function unlockAudio(): void {
 }
 
 function tone(freq: number, endFreq: number, dur: number, type: OscillatorType, vol: number, delay = 0): void {
-  if (!ctx || ctx.state !== 'running') return;
+  if (muted || !ctx || ctx.state !== 'running') return;
   try {
     const t0 = ctx.currentTime + delay;
     const o = ctx.createOscillator();
@@ -33,7 +47,7 @@ function tone(freq: number, endFreq: number, dur: number, type: OscillatorType, 
 }
 
 function burst(dur: number, vol: number): void {
-  if (!ctx || ctx.state !== 'running') return;
+  if (muted || !ctx || ctx.state !== 'running') return;
   try {
     if (!noise) {
       noise = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.3), ctx.sampleRate);
@@ -57,7 +71,10 @@ function burst(dur: number, vol: number): void {
 
 export const sfx = {
   start() { tone(330, 660, 0.12, 'square', 0.12); tone(660, 1320, 0.18, 'square', 0.1, 0.1); },
-  hit() { tone(1400, 2200, 0.06, 'triangle', 0.18); },
+  hit(combo = 1) { const f = comboFreq(combo); tone(f * 2, f * 3, 0.07, 'triangle', 0.18); tone(f, f, 0.05, 'sine', 0.08); },
+  // distinct from hit(): bright major chord sparkle plus a short noise "air" burst
+  perfect() { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 1.01, 0.16, 'sine', 0.13, i * 0.035)); tone(3200, 5200, 0.1, 'triangle', 0.08); },
+  crack() { burst(0.08, 0.2); tone(520, 130, 0.18, 'sawtooth', 0.1); }, // combo broken
   miss() { burst(0.12, 0.25); tone(180, 70, 0.14, 'sawtooth', 0.1); },
   phase() { [523, 659, 784].forEach((f, i) => tone(f, f, 0.09, 'square', 0.09, i * 0.07)); },
   end() { [784, 659, 523, 1046].forEach((f, i) => tone(f, f, i === 3 ? 0.4 : 0.12, 'triangle', 0.14, i * 0.11)); },

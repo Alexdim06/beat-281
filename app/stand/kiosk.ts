@@ -40,8 +40,8 @@ export function startBoard(canvas: HTMLCanvasElement): void {
 
 let installed: (() => void) | null = null;
 
-/** Locks the page for public use. Hidden: Shift+Alt+R reset, Shift+Alt+C (twice in 3 s) clear today, Shift+Alt+B open board. Returns an uninstall fn (tests). */
-export function installKiosk(opts: { onOperatorReset: () => void }): () => void {
+/** Locks the page for public use. Hidden: Shift+Alt+R reset, Shift+Alt+C (twice in 3 s) clear today, Shift+Alt+B open board, Shift+Alt+S save the last result card (PNG), Shift+Alt+M mute. Returns an uninstall fn (tests). */
+export function installKiosk(opts: { onOperatorReset: () => void; onSaveCard?: () => boolean; onToggleMute?: () => boolean }): () => void {
   installed?.();
   const prevent = (e: Event) => e.preventDefault();
   let clearArmedUntil = 0;
@@ -71,6 +71,10 @@ export function installKiosk(opts: { onOperatorReset: () => void }): () => void 
       e.preventDefault();
       if (Date.now() < clearArmedUntil) { clearArmedUntil = 0; clearToday(); say("Today's leaderboard cleared", 2000); }
       else { clearArmedUntil = Date.now() + 3000; say("Press Shift+Alt+C again within 3 s to CLEAR today's leaderboard", 3000); }
+    } else if (e.code === 'KeyS') {
+      e.preventDefault(); say(opts.onSaveCard?.() ? 'Result card saved' : 'No result card yet', 1500);
+    } else if (e.code === 'KeyM') {
+      e.preventDefault(); say(opts.onToggleMute?.() ? 'Sound off' : 'Sound on', 1500);
     } else if (e.code === 'KeyB') { e.preventDefault(); window.open('#board', 'skyline-board'); }
   };
   const onWheel = (e: WheelEvent) => { if (e.ctrlKey) e.preventDefault(); }; // pinch/ctrl+wheel zoom

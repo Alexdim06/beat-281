@@ -102,6 +102,19 @@ export function topToday(n: number): LeaderboardEntry[] {
   return read(dayKey()).slice(0, Math.max(0, n));
 }
 
+/** Totals of every stored score (all kept days), e.g. as the pool for rank percentiles. */
+export function allTotals(): number[] {
+  const keys = new Set([...mem.keys()].filter((k) => k.startsWith(PREFIX)));
+  try { const s = store(); for (let i = 0; s && i < s.length; i++) { const k = s.key(i); if (k?.startsWith(PREFIX)) keys.add(k); } } catch { /* blocked */ }
+  return [...keys].flatMap((k) => read(k).map((e) => e.total));
+}
+
+/** Today's best score and number of saved games today (the booth has no logins, so this is all the "streak" there is). */
+export function todayStats(): { best: number; games: number } {
+  const list = read(dayKey());
+  return { best: list[0]?.total ?? 0, games: list.length };
+}
+
 export function clearToday(): void {
   wire();
   const key = dayKey();

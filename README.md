@@ -6,10 +6,10 @@
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![Offline-first](https://img.shields.io/badge/offline--first-single%20HTML%20file-brightgreen)
-![Tests](https://img.shields.io/badge/tests-70%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-97%20passing-brightgreen)
 ![Endurance](https://img.shields.io/badge/endurance-505%20games%2C%200%20errors-brightgreen)
 
-**Live demo:** coming soon.
+**Live demo:** TODO (published after the manager approves).
 
 Built for the *Cloud9 x JetBrains: Sky's The Limit 2026* hackathon, category **Event Mini Game**.
 
@@ -32,6 +32,14 @@ A booth at an esports event has three problems:
 | GO / NO-GO | Shoot cyan, never red |
 
 **Scoring.** Each phase is worth up to 3000 points, driven by reaction speed and accuracy; shooting a red decoy costs 250 points. Hits under 100 ms are treated as anticipation or scripted input: they award no points and are not recorded as reactions (`MIN_REACTION_MS` in `app/game/scoring.ts`).
+
+**Juice and sound.** Combo counter with a x1.0-x3.0 display multiplier (cosmetic, scoring is unchanged), short screen shake, a fixed particle pool, a tier flash per hit (ELITE <200 ms, FAST <250, GOOD <350, OK <500), a rising-pitch combo tick, a distinct chime plus 150 ms visual slow-motion on hits under 200 ms, and a crack sound when a streak of 5+ breaks (`app/game/combo.ts`, `app/stand/audio.ts`, all WebAudio synth).
+
+**Daily challenge and ranks.** The local date seeds the target sequence, so everyone plays the same run that day (`app/game/daily.ts`). Rank titles Bronze, Silver, Gold, Platinum, Skyline come from the average of two tiers: the score's percentile against all stored scores and the pro percentile (`app/stand/ranks.ts`). There are no logins, so the only "streak" is today's best and the number of games played today.
+
+**Result card.** After a game the result screen shows a card thumbnail and a QR code. The card is a 1200x630 canvas PNG (callsign, score, rank, median ms, pro line, date); `Shift+Alt+S` downloads it. The QR (own encoder, `app/stand/qr.ts`, byte mode, versions 1-10, ECC L/M) holds `SKYLINE|callsign|score|rank|ms|date` only.
+
+**Booth mode.** The attract screen rotates every 6 s through today's top 10, a pro-data fact, "Beat the pros" and a target demo. GO is a cyan circle, NO-GO a red diamond with an X, TRACK a hexagon (shape plus colour). `M` or `Shift+Alt+M` mutes (remembered in `localStorage`). A player who pressed at least once and then does nothing for 20 s is returned to the attract screen. Attract and board screens carry an "Unofficial entry" notice.
 
 **Kiosk mode.** Context menu, text selection and drag are blocked, a right click does not start a game, the screen returns to the attract loop by itself, and a hidden operator resets a game in under 100 ms (`Shift+Alt+R`). `Shift+Alt+C` pressed twice within 3 s clears today's board, `Shift+Alt+B` opens the board window.
 
@@ -77,7 +85,7 @@ npm test         # Vitest unit tests
 npm run e2e      # Playwright (build first: npx vite build)
 ```
 
-The build is one self-contained `dist/index.html` (about 21 kB, 9 kB gzipped) that also runs from `file://`. Open it with `#board` appended for the second screen. Python tests: `python3 -m unittest discover tools/grid`.
+The build is one self-contained `dist/index.html` (about 34 kB, 15 kB gzipped) that also runs from `file://`. Open it with `#board` appended for the second screen. Python tests: `python3 -m unittest discover tools/grid`.
 
 ## Stack
 

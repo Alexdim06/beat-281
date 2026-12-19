@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PHASE_MS } from './phases';
-import { COUNTDOWN_MS, createGame, INTRO_MS, pointerDown, pointerMove, pointerUp, reset, RESULT_MS, RESULT_SKIP_MS, SESSION_MS, update, type Game } from './state';
+import { COUNTDOWN_MS, createGame, IDLE_MS, INTRO_MS, pointerDown, pointerMove, pointerUp, reset, RESULT_MS, RESULT_SKIP_MS, SESSION_MS, update, type Game } from './state';
 
 const STEP = 16;
 const mk = (seed = 1) => createGame({ seed: () => seed, epoch: n => n });
@@ -15,7 +15,8 @@ function run(g: Game, from: number, to: number, bot: 'perfect' | 'idle' | 'spam'
         if (p.id === 'track') { pointerMove(g, p.t.x, p.t.y); if (!g.down) pointerDown(g, p.t.x, p.t.y, now); }
         else if (p.t.alive && p.t.go && now - p.t.spawnAt >= 250) { pointerDown(g, p.t.x, p.t.y, now); pointerUp(g); }
       } else if (bot === 'instant') {
-        if (p.t.alive && p.t.go && p.id !== 'track') { pointerDown(g, p.t.x, p.t.y, now); pointerUp(g); }
+        if (p.id === 'track') pointerMove(g, 0, 0, now); // keeps the idle reset away; off target, scores nothing
+        else if (p.t.alive && p.t.go) { pointerDown(g, p.t.x, p.t.y, now); pointerUp(g); }
       } else if (bot === 'spam') { pointerDown(g, 1, 1, now); pointerUp(g); }
     }
     update(g, now);
@@ -134,5 +135,31 @@ describe('state machine', () => {
       now += RESULT_MS + 1;
       expect(g.mode).toBe('attract');
     }
+  });
+  it('idle reset: 20 s without input after playing returns to attract; untouched runs and held buttons do not', () => {
+    const g = mk();
+    pointerDown(g, 0, 0, 0); pointerUp(g);
+    update(g, COUNTDOWN_MS); update(g, COUNTDOWN_MS + INTRO_MS + 100);
+    expect(g.mode).toBe('play');
+    pointerDown(g, 5, 5, 5000); pointerUp(g); // a press, then silence
+    update(g, 5000 + IDLE_MS - 1); expect(g.mode).toBe('play');
+    pointerMove(g, 9, 9, 5000 + IDLE_MS - 1); // movement is input too
+    update(g, 5000 + IDLE_MS + 5000); expect(g.mode).toBe('play');
+    update(g, 5000 + 2 * IDLE_MS); expect(g.mode).toBe('attract');
+    expect(g.run).toBeNull();
+    const h = mk();
+    pointerDown(h, 0, 0, 0); pointerUp(h);
+    update(h, COUNTDOWN_MS); update(h, COUNTDOWN_MS + INTRO_MS + 100);
+    update(h, 3 * IDLE_MS / 2 + 3000); expect(h.mode).toBe('play'); // nobody pressed: plays out, result shows "no shots"
+  });
+
+  it('daily seed fixes the targets but not the callsign', () => {
+    const mkd = (s: number) => createGame({ seed: () => s, dailySeed: () => 20261219, epoch: n => n });
+    const a = mkd(1), b = mkd(2);
+    for (const g of [a, b]) { pointerDown(g, 0, 0, 0); pointerUp(g); update(g, COUNTDOWN_MS); update(g, COUNTDOWN_MS + INTRO_MS); }
+    expect(a.phase!.t).toEqual(b.phase!.t);
+    expect(a.phase!.path).toEqual(b.phase!.path);
+    run(a, COUNTDOWN_MS + INTRO_MS, 200000, 'idle'); run(b, COUNTDOWN_MS + INTRO_MS, 200000, 'idle');
+    expect(a.run!.callsign).not.toBe(b.run!.callsign);
   });
 });

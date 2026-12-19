@@ -30,3 +30,16 @@ export function compareWith(table: BenchmarkTable, medianReactionMs: number): Pr
 export function compareToPros(medianReactionMs: number): ProComparison | null {
   return compareWith(data as BenchmarkTable, medianReactionMs);
 }
+
+/** Short pro-data fact lines for the attract screen (aggregates only). Empty when the table is unavailable. */
+export function factsFrom(t: BenchmarkTable): string[] {
+  const q = t.quantilesMs;
+  if (!t.available || !q || q.length !== 101 || !t.n) return [];
+  return [
+    `Median pro return-fire: ${q[50]} ms. Can you beat it?`,
+    `Only 1 in 10 pro duels is answered in under ${q[10]} ms.`,
+    `Get under ${q[25]} ms and you beat 3 pro duels in 4.`,
+    `Based on ${t.n.toLocaleString('en-US')} real pro duels.`,
+  ];
+}
+export const proFacts = () => factsFrom(data as BenchmarkTable);

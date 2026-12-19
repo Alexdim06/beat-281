@@ -50,7 +50,7 @@ export const state = (page: Page) => page.evaluate(() => (window as any).__skyli
 export const games = (page: Page) => page.evaluate(() => (window as any).__skyline.gamesPlayed as number);
 
 /** Plays one full run with real mouse events (page.mouse), aiming via __skyline.toClient. Returns the run. */
-export async function playWithMouse(page: Page) {
+export async function playWithMouse(page: Page, onTick?: () => Promise<void>) {
   await page.mouse.click(640, 400);
   await expect.poll(() => state(page)).toBe('countdown');
   let down = false, seenKey = '', seenAt = 0;
@@ -61,6 +61,7 @@ export async function playWithMouse(page: Page) {
         alive: !!p?.t.alive, go: !!p?.t.go, xy: p ? (k.toClient(p.t.x, p.t.y) as number[]) : null };
     });
     if (s.mode === 'result') break;
+    if (onTick && s.mode === 'play' && !s.intro) await onTick(); // optional per-frame hook (screenshots)
     if (s.mode !== 'play' || s.intro || !s.id || !s.xy) {
       if (down) { await page.mouse.up(); down = false; }
       await page.waitForTimeout(15);

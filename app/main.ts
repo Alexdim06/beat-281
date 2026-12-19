@@ -1,9 +1,13 @@
-import { compareToPros } from './data/benchmarks';
+import { compareToPros, proFacts } from './data/benchmarks';
 import type { LeaderboardEntry, ProComparison } from './contracts';
-import { sfx, unlockAudio } from './stand/audio';
+import { isMuted, sfx, toggleMute, unlockAudio } from './stand/audio';
+import { isPerfect, nextCombo, tierFor, tierText } from './game/combo';
+import { dailySeed, dateKey } from './game/daily';
+import { encodeQr } from './stand/qr';
+import { rankFor } from './stand/ranks';
 import { installKiosk, isBoardView, startBoard } from './stand/kiosk';
-import { addScore, onLeaderboardChange, setLeaderboardNamespace, topToday } from './stand/leaderboard';
-import { drawAttract, drawHud, drawResult } from './stand/screens';
+import { addScore, allTotals, onLeaderboardChange, setLeaderboardNamespace, todayStats, topToday } from './stand/leaderboard';
+import { CARD_H, CARD_W, cardPayload, drawAttract, drawCard, drawCombo, drawHud, drawMuted, drawResult, drawTarget, drawTierFlash, proLine, type AttractInfo, type CardData, type ResultExtra } from './stand/screens';
 import { FIELD_H, FIELD_W, INSTRUCTIONS, PHASE_IDS } from './game/phases';
 import { COUNTDOWN_MS, createGame, liveScore, phaseTimeLeft, pointerDown, pointerMove, pointerUp, reset, RESULT_MS, RESULT_SKIP_MS, update, type Game } from './game/state';
 
@@ -19,16 +23,23 @@ function boot() {
   const ctx = canvas.getContext('2d')!;
   const speed = autoplay ? Math.min(100, Math.max(1, Number(params.get('speed')) || 1)) : 1;
 
-  const g: Game = createGame({ seed: () => (Math.random() * 2 ** 32) >>> 0, epoch: () => Date.now() });
+  const g: Game = createGame({ seed: () => (Math.random() * 2 ** 32) >>> 0, dailySeed: () => dailySeed(), epoch: () => Date.now() });
   let gameNow = 0, lastTs = performance.now(), audioUnlocked = false;
   let rank: number | null = null, pro: ProComparison | null = null;
   let top: LeaderboardEntry[] = topToday(10);
   let gamesPlayed = 0, shownDay = new Date().getDate();
-  onLeaderboardChange(() => { top = topToday(10); });
+  let extra: ResultExtra | null = null, cardCanvas: HTMLCanvasElement | null = null, cardName = '';
+  let combo = 0, shake = 0, slowUntil = 0, flashText = '', flashTier = 0, flashAt = -1e9;
+  const facts = proFacts();
+  const attractInfo = (): AttractInfo => ({ date: dateKey(), ...todayStats(), facts });
+  let info = attractInfo();
+  const refreshBoard = () => { top = topToday(10); info = attractInfo(); };
+  onLeaderboardChange(refreshBoard);
 
   if (testMode) (window as any).__skyline = {
     get gamesPlayed() { return gamesPlayed; },
     get state() { return g.mode; },
+    get combo() { return combo; },
     game: g, // read-only peek for e2e tests (target position, phase, run)
     toClient: (x: number, y: number) => [fx + x * fs, fy + y * fs], // field → client px
   };
@@ -58,19 +69,58 @@ function boot() {
     }
   }
 
+  /** Builds the result card canvas (also the PNG the operator can download). */
+  function makeCard(d: CardData) {
+    const c = document.createElement('canvas');
+    c.width = CARD_W; c.height = CARD_H;
+    const cx = c.getContext('2d');
+    if (!cx) return null;
+    drawCard(cx, d);
+    return c;
+  }
+  function saveCard(): boolean {
+    if (!cardCanvas) return false;
+    cardCanvas.toBlob(b => {
+      if (!b) return;
+      const a = document.createElement('a'), url = URL.createObjectURL(b);
+      a.href = url; a.download = `skyline-${cardName}.png`; a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }, 'image/png');
+    return true;
+  }
+
   // --- game events → sound, particles, leaderboard ---
   function drain() {
     for (const e of g.events) {
-      if (e === 'start') { sfx.start(); rank = null; pro = null; }
+      if (e === 'start') { sfx.start(); rank = null; pro = null; extra = null; combo = 0; }
       else if (e === 'phase') sfx.phase();
-      else if (e === 'hit') { sfx.hit(); burst(g.px, g.py, false); }
-      else if (e === 'miss') { sfx.miss(); const t = g.phase?.t; if (t && !t.go && !t.alive) burst(t.x, t.y, true); }
+      else if (e === 'hit') {
+        const rt = g.phase?.reactions[g.phase.reactions.length - 1] ?? 0;
+        combo = nextCombo(combo, true);
+        if (rt > 0) { flashText = tierText(rt); flashTier = tierFor(rt).index; flashAt = performance.now(); }
+        if (rt > 0 && isPerfect(rt)) { sfx.perfect(); shake = 10; slowUntil = performance.now() + 150; burst(g.px, g.py, false); burst(g.px, g.py, false); }
+        else { sfx.hit(combo); shake = 4; burst(g.px, g.py, false); }
+      }
+      else if (e === 'miss') {
+        if (combo >= 5) sfx.crack(); else sfx.miss();
+        combo = nextCombo(combo, false); shake = 6;
+        const t = g.phase?.t; if (t && !t.go && !t.alive) burst(t.x, t.y, true);
+      }
       else if (e === 'end') {
         const run = g.run!;
+        const pool = allTotals(); // before this run is stored, so a score never ranks against itself
         // idle run (nobody pressed during play) is not saved; drawResult shows "no shots fired" for rank null
         rank = g.presses ? addScore({ callsign: run.callsign, total: run.total, medianReactionMs: run.medianReactionMs, at: run.endedAt }) : null;
         pro = rank && run.medianReactionMs > 0 ? compareToPros(run.medianReactionMs) : null;
-        top = topToday(10);
+        if (g.presses) {
+          const date = dateKey(), p = pro?.percentile ?? null;
+          const r = rankFor(run.total, pool, p);
+          const cd: CardData = { callsign: run.callsign, total: run.total, title: r.title, medianMs: run.medianReactionMs, proText: proLine(pro), date, qr: null };
+          try { cd.qr = encodeQr(cardPayload(cd), 'L'); } catch { /* payload too long: card without QR */ }
+          cardCanvas = makeCard(cd); cardName = run.callsign;
+          extra = { title: r.title, rankIndex: r.index, date, ...todayStats(), card: cardCanvas, qr: cd.qr };
+        }
+        refreshBoard();
         gamesPlayed++;
         sfx.end();
       }
@@ -78,7 +128,12 @@ function boot() {
     g.events.length = 0;
   }
 
-  installKiosk({ onOperatorReset: () => { reset(g, gameNow); P.fill(0); rank = null; pro = null; } });
+  installKiosk({
+    onOperatorReset: () => { reset(g, gameNow); P.fill(0); rank = null; pro = null; extra = null; combo = 0; },
+    onSaveCard: saveCard,
+    onToggleMute: () => toggleMute(),
+  });
+  window.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) toggleMute(); });
 
   // --- input ---
   const toFx = (cx: number) => (cx - fx) / fs, toFy = (cy: number) => (cy - fy) / fs;
@@ -91,7 +146,7 @@ function boot() {
       pointerDown(g, toFx(e.clientX), toFy(e.clientY), gameNow + Math.max(0, Math.min(e.timeStamp - lastTs, 100)));
       drain();
     });
-    canvas.addEventListener('pointermove', e => pointerMove(g, toFx(e.clientX), toFy(e.clientY)));
+    canvas.addEventListener('pointermove', e => pointerMove(g, toFx(e.clientX), toFy(e.clientY), gameNow));
     const up = () => pointerUp(g);
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up);
@@ -106,7 +161,7 @@ function boot() {
     else if (g.mode === 'result') { if (now - g.modeAt >= RESULT_SKIP_MS) { pointerDown(g, 0, 0, now); pointerUp(g); } }
     else if (g.mode === 'play' && p && !g.intro) {
       if (p.id === 'track') {
-        pointerMove(g, p.t.x + 20, p.t.y);
+        pointerMove(g, p.t.x + 20, p.t.y, now);
         if (!g.down) pointerDown(g, p.t.x, p.t.y, now);
       } else {
         if (g.down) pointerUp(g);
@@ -119,14 +174,6 @@ function boot() {
   }
 
   // --- rendering ---
-  function glowCircle(x: number, y: number, r: number, color: string, now: number) {
-    ctx.shadowColor = color; ctx.shadowBlur = 25; ctx.strokeStyle = color; ctx.lineWidth = 5;
-    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.stroke();
-    ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r * 0.55, 0, 6.283); ctx.stroke();
-    ctx.shadowBlur = 0; ctx.fillStyle = color;
-    ctx.beginPath(); ctx.arc(x, y, r * 0.16 + Math.sin(now / 90) * 2, 0, 6.283); ctx.fill();
-  }
-
   function drawField(now: number, dt: number) {
     ctx.save(); ctx.translate(fx, fy); ctx.scale(fs, fs);
     ctx.strokeStyle = 'rgba(0,229,255,0.07)'; ctx.lineWidth = 1;
@@ -140,18 +187,14 @@ function boot() {
     if (p && !g.intro && p.t.alive) {
       const t = p.t;
       if (p.id === 'track') {
-        glowCircle(t.x, t.y, t.r, g.down && Math.hypot(g.px - t.x, g.py - t.y) <= t.r ? '#39ff88' : '#00e5ff', now);
+        drawTarget(ctx, t.x, t.y, t.r, 'track', now, 1, g.down && Math.hypot(g.px - t.x, g.py - t.y) <= t.r);
       } else {
-        const col = t.go ? '#00e5ff' : '#ff3355';
-        glowCircle(t.x, t.y, t.r, col, now);
+        const col = t.go ? '#2ef2ff' : '#ff4d4d';
+        drawTarget(ctx, t.x, t.y, t.r, t.go ? 'go' : 'nogo', now, 1);
         // outer arc = time left on this target
         const left = Math.max(0, (t.expireAt - now) / (t.expireAt - t.spawnAt));
         ctx.strokeStyle = col; ctx.globalAlpha = 0.5; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 10, -1.571, -1.571 + 6.283 * left); ctx.stroke(); ctx.globalAlpha = 1;
-        if (!t.go) {
-          const d = t.r * 0.5; ctx.lineWidth = 6; ctx.beginPath();
-          ctx.moveTo(t.x - d, t.y - d); ctx.lineTo(t.x + d, t.y + d); ctx.moveTo(t.x + d, t.y - d); ctx.lineTo(t.x - d, t.y + d); ctx.stroke();
-        }
       }
     }
 
@@ -161,7 +204,7 @@ function boot() {
       if (P[o + 4] <= 0) continue;
       P[o] += P[o + 2] * k; P[o + 1] += P[o + 3] * k; P[o + 2] *= 0.94; P[o + 3] *= 0.94; P[o + 4] -= k * 1.6;
       ctx.globalAlpha = Math.max(0, P[o + 4]);
-      ctx.fillStyle = P[o + 5] ? '#ff3355' : '#7ff6ff';
+      ctx.fillStyle = P[o + 5] ? '#ff4d4d' : '#7ff6ff';
       ctx.fillRect(P[o] - 3, P[o + 1] - 3, 6, 6);
     }
     ctx.globalAlpha = 1;
@@ -178,11 +221,15 @@ function boot() {
   function render(ts: number, now: number, dt: number) {
     ctx.fillStyle = '#05060f'; ctx.fillRect(0, 0, w, h);
     ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    const m = Math.min(w, h);
+    const m = Math.min(w, h), real = performance.now();
+    if (real < slowUntil) dt *= 0.25; // short slow-motion on a perfect hit: visuals only, game time is untouched
+    ctx.save();
+    if (shake > 0.2) { ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2); shake *= Math.pow(0.9, dt / 16); }
     if (g.mode === 'attract') {
+      combo = 0;
       const day = new Date().getDate(); // re-read after midnight so the attract top is today's
-      if (day !== shownDay) { shownDay = day; top = topToday(10); }
-      drawAttract(ctx, w, h, ts, top);
+      if (day !== shownDay) { shownDay = day; refreshBoard(); }
+      drawAttract(ctx, w, h, ts, top, info);
     }
     else if (g.mode === 'countdown') {
       drawField(now, dt);
@@ -197,10 +244,13 @@ function boot() {
         ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       }
       drawHud(ctx, w, h, id, g.phaseIndex, phaseTimeLeft(g, now), liveScore(g));
+      if (!g.intro) { drawCombo(ctx, w, h, combo); drawTierFlash(ctx, w, h, flashText, flashTier, real - flashAt); }
     } else if (g.run) {
       const since = now - g.modeAt;
-      drawResult(ctx, w, h, since, g.run, rank, pro, Math.max(0, Math.ceil((RESULT_MS - since) / 1000)));
+      drawResult(ctx, w, h, since, g.run, rank, pro, Math.max(0, Math.ceil((RESULT_MS - since) / 1000)), extra ?? undefined);
     }
+    ctx.restore();
+    if (isMuted()) drawMuted(ctx, w, h);
   }
 
   // --- single rAF loop; game time advances in <=16 ms steps so ?speed= doesn't change behaviour ---
