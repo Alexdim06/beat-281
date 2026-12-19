@@ -97,9 +97,9 @@ Independent QA round 1 (18 Dec 2026):
 
 | Check | Result |
 |---|---|
-| Vitest unit tests | 41/41 |
-| Python `unittest` (tools/grid) | 11/11 |
-| Playwright E2E (http and `file://`) | 11/11 |
+| Vitest unit tests | 71/71 |
+| Python `unittest` (tools/grid) | 12/12 |
+| Playwright E2E (http and `file://`) | 20/20 |
 | `tsc --noEmit` | clean |
 | Network requests during E2E | 0 |
 | Operator reset mid-game | 76 ms (http) / 68 ms (file) |
