@@ -1,4 +1,7 @@
 import { compareToPros, proFacts } from './data/benchmarks';
+import proData from './data/pro-benchmarks.json';
+import { createDuel, duelResolve, duelTarget, duelVerdict, duelWon, type Duel } from './game/duel';
+import { loadLevel, saveLevel } from './stand/duelLevel';
 import type { LeaderboardEntry, ProComparison } from './contracts';
 import { isMuted, sfx, toggleMute, unlockAudio } from './stand/audio';
 import { isPerfect, nextCombo, tierFor, tierText } from './game/combo';
@@ -7,7 +10,7 @@ import { encodeQr } from './stand/qr';
 import { rankFor } from './stand/ranks';
 import { installKiosk, isBoardView, startBoard } from './stand/kiosk';
 import { addScore, allTotals, onLeaderboardChange, setLeaderboardNamespace, todayStats, topToday } from './stand/leaderboard';
-import { CARD_H, CARD_W, cardPayload, drawAttract, drawCard, drawCombo, drawHud, drawMuted, drawResult, drawTarget, drawTierFlash, proLine, type AttractInfo, type CardData, type ResultExtra } from './stand/screens';
+import { CARD_H, CARD_W, cardPayload, drawAttract, drawCard, drawCombo, drawDuel, drawHud, drawMuted, drawResult, drawTarget, drawTierFlash, proLine, type AttractInfo, type CardData, type ResultExtra } from './stand/screens';
 import { FIELD_H, FIELD_W, INSTRUCTIONS, PHASE_IDS } from './game/phases';
 import { COUNTDOWN_MS, createGame, liveScore, phaseTimeLeft, pointerDown, pointerMove, pointerUp, reset, RESULT_MS, RESULT_SKIP_MS, update, type Game } from './game/state';
 
@@ -29,6 +32,7 @@ function boot() {
   let top: LeaderboardEntry[] = topToday(10);
   let gamesPlayed = 0, shownDay = new Date().getDate();
   let extra: ResultExtra | null = null, cardCanvas: HTMLCanvasElement | null = null, cardName = '';
+  let duel: Duel | null = null, duelLevel = 50;
   let combo = 0, shake = 0, slowUntil = 0, flashText = '', flashTier = 0, flashAt = -1e9;
   const facts = proFacts();
   const attractInfo = (): AttractInfo => ({ date: dateKey(), ...todayStats(), facts });
@@ -92,11 +96,12 @@ function boot() {
   // --- game events → sound, particles, leaderboard ---
   function drain() {
     for (const e of g.events) {
-      if (e === 'start') { sfx.start(); rank = null; pro = null; extra = null; combo = 0; }
+      if (e === 'start') { duelLevel = loadLevel(); duel = createDuel(proData, dateKey(), duelLevel, (Math.random() * 2 ** 32) >>> 0); sfx.start(); rank = null; pro = null; extra = null; combo = 0; }
       else if (e === 'phase') sfx.phase();
       else if (e === 'hit') {
         const rt = g.phase?.reactions[g.phase.reactions.length - 1] ?? 0;
         combo = nextCombo(combo, true);
+        if (duel && g.phase?.id === 'flick') { duelTarget(duel, g.phase.t.spawnAt); duelResolve(duel, rt); }
         if (rt > 0) { flashText = tierText(rt); flashTier = tierFor(rt).index; flashAt = performance.now(); }
         if (rt > 0 && isPerfect(rt)) { sfx.perfect(); shake = 10; slowUntil = performance.now() + 150; burst(g.px, g.py, false); burst(g.px, g.py, false); }
         else { sfx.hit(combo); shake = 4; burst(g.px, g.py, false); }
@@ -104,7 +109,9 @@ function boot() {
       else if (e === 'miss') {
         if (combo >= 5) sfx.crack(); else sfx.miss();
         combo = nextCombo(combo, false); shake = 6;
-        const t = g.phase?.t; if (t && !t.go && !t.alive) burst(t.x, t.y, true);
+        const t = g.phase?.t;
+        if (duel && g.phase?.id === 'flick' && t && !t.alive) { duelTarget(duel, t.spawnAt); duelResolve(duel, null); } // expired or too-early target: rival takes the round
+        if (t && !t.go && !t.alive) burst(t.x, t.y, true);
       }
       else if (e === 'end') {
         const run = g.run!;
@@ -118,8 +125,9 @@ function boot() {
           const cd: CardData = { callsign: run.callsign, total: run.total, title: r.title, medianMs: run.medianReactionMs, proText: proLine(pro), date, qr: null };
           try { cd.qr = encodeQr(cardPayload(cd), 'L'); } catch { /* payload too long: card without QR */ }
           cardCanvas = makeCard(cd); cardName = run.callsign;
-          extra = { title: r.title, rankIndex: r.index, date, ...todayStats(), card: cardCanvas, qr: cd.qr };
+          extra = { verdict: duel ? duelVerdict(duel) : undefined, title: r.title, rankIndex: r.index, date, ...todayStats(), card: cardCanvas, qr: cd.qr };
         }
+        if (duel && g.presses && !testMode) saveLevel(duelLevel, duelWon(duel));
         refreshBoard();
         gamesPlayed++;
         sfx.end();
@@ -129,7 +137,7 @@ function boot() {
   }
 
   installKiosk({
-    onOperatorReset: () => { reset(g, gameNow); P.fill(0); rank = null; pro = null; extra = null; combo = 0; },
+    onOperatorReset: () => { reset(g, gameNow); P.fill(0); rank = null; pro = null; extra = null; duel = null; cardCanvas = null; cardName = ""; combo = 0; },
     onSaveCard: saveCard,
     onToggleMute: () => toggleMute(),
   });
@@ -244,6 +252,11 @@ function boot() {
         ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       }
       drawHud(ctx, w, h, id, g.phaseIndex, phaseTimeLeft(g, now), liveScore(g));
+      if (!g.intro && duel && g.phase?.id === 'flick') {
+        const t = g.phase.t;
+        if (t.alive) duelTarget(duel, t.spawnAt);
+        drawDuel(ctx, w, h, { name: duel.rival.name, level: duel.rival.percentile, wins: duel.wins, losses: duel.losses, rivalMs: duel.rivalMs, elapsedMs: t.alive ? Math.max(0, now - t.spawnAt) : null, last: duel.last });
+      }
       if (!g.intro) { drawCombo(ctx, w, h, combo); drawTierFlash(ctx, w, h, flashText, flashTier, real - flashAt); }
     } else if (g.run) {
       const since = now - g.modeAt;

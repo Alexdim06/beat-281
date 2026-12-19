@@ -6,7 +6,7 @@
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![Offline-first](https://img.shields.io/badge/offline--first-single%20HTML%20file-brightgreen)
-![Tests](https://img.shields.io/badge/tests-97%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-103%20passing-brightgreen)
 ![Endurance](https://img.shields.io/badge/endurance-505%20games%2C%200%20errors-brightgreen)
 
 **Live demo:** TODO (published after the manager approves).

@@ -206,7 +206,7 @@ export function drawTierFlash(ctx: Ctx, w: number, h: number, label: string, tie
   if (ageMs < 0 || ageMs > 800) return;
   const u = unit(w, h), pop = 1 + 0.35 * Math.max(0, 1 - ageMs / 150);
   ctx.globalAlpha = Math.min(1, (800 - ageMs) / 400);
-  text(ctx, label, w / 2, h * 0.2, 64 * u * pop, TIER_COLORS[Math.min(tierIndex, 5)], 'center', 900, 22 * u, w * 0.9);
+  text(ctx, label, w / 2, h * 0.3, 64 * u * pop, TIER_COLORS[Math.min(tierIndex, 5)], 'center', 900, 22 * u, w * 0.9);
   ctx.globalAlpha = 1;
 }
 
@@ -236,6 +236,28 @@ export function drawHud(ctx: Ctx, w: number, h: number, phase: PhaseId, phaseInd
   ctx.shadowBlur = 0;
 }
 
+export interface DuelView { name: string; level: number; wins: number; losses: number; rivalMs: number; elapsedMs: number | null; last: { player: number | null; rival: number } | null }
+const SKY = '#38bdf8', DUEL_SCALE_MS = 600;
+/** Flick-phase pro bar race (top right, under the HUD): rival (sky blue) vs player, ms margin after each target. */
+export function drawDuel(ctx: Ctx, w: number, h: number, v: DuelView): void {
+  const u = unit(w, h), pw = 360 * u, x = w - pw - 16 * u, y = 118 * u, bw = pw - 24 * u;
+  panel(ctx, x, y, pw, 112 * u, u, SKY);
+  const live = v.elapsedMs !== null, pMs = live ? v.elapsedMs! : v.last?.player ?? null, rMs = live ? Math.min(v.elapsedMs!, v.rivalMs) : v.last?.rival ?? 0;
+  text(ctx, `${v.name} p${v.level}`, x + 12 * u, y + 18 * u, 18 * u, SKY, 'left', 800, 0, pw * 0.6);
+  text(ctx, `${v.wins} - ${v.losses}`, x + pw - 12 * u, y + 18 * u, 22 * u, C.gold, 'right', 900);
+  const bar = (by: number, ms: number, col: string, label: string) => {
+    ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(x + 12 * u, by, bw, 12 * u);
+    ctx.fillStyle = col; ctx.fillRect(x + 12 * u, by, bw * Math.min(1, ms / DUEL_SCALE_MS), 12 * u);
+    text(ctx, label, x + 12 * u, by + 24 * u, 15 * u, col, 'left', 700);
+  };
+  bar(y + 36 * u, rMs, SKY, `RIVAL ${live ? '' : `${v.last?.rival ?? ''} ms`}`);
+  bar(y + 74 * u, pMs ?? 0, C.cyan, `YOU ${pMs === null ? (v.last ? 'MISS' : '') : live ? '' : `${Math.round(pMs)} ms`}`);
+  if (!live && v.last) {
+    const m = v.last.player === null ? null : Math.round(v.last.rival - v.last.player);
+    text(ctx, m === null ? 'MISS' : m > 0 ? `+${m} ms` : `${m} ms`, x + pw - 12 * u, y + 98 * u, 22 * u, m !== null && m > 0 ? '#39ff88' : C.red, 'right', 900);
+  }
+}
+
 export function proLine(pro: ProComparison | null): string {
   if (!pro) return 'Pro comparison unavailable. Your score still counts for today.';
   const name = pro.metricLabel.replace(/\s*\(.*\)\s*$/, '');
@@ -250,7 +272,7 @@ export function proDetail(pro: ProComparison): string {
 }
 
 /** t = ms since the result screen opened (drives the count-up). */
-export interface ResultExtra { title: string; rankIndex: number; date: string; best: number; games: number; card: CanvasImageSource | null; qr: boolean[][] | null }
+export interface ResultExtra { verdict?: string; title: string; rankIndex: number; date: string; best: number; games: number; card: CanvasImageSource | null; qr: boolean[][] | null }
 
 export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunResult, rank: number | null, pro: ProComparison | null, secondsLeft: number, x?: ResultExtra): void {
   const u = unit(w, h);
@@ -274,11 +296,13 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
   run.phases.forEach((p, i) => {
     const cx = x0 + cw * (i + 0.5);
     panel(ctx, x0 + cw * i + 8 * u, py, cw - 16 * u, 110 * u, u, i % 2 ? C.pink : C.cyan);
-    text(ctx, PHASES[p.id]?.name ?? p.id, cx, py + 26 * u, 22 * u, C.dim, 'center', 800);
-    text(ctx, Math.round(p.score).toLocaleString('en-US'), cx, py + 62 * u, 40 * u, C.white, 'center', 900);
+    text(ctx, `GAME ${i + 1} · ${PHASES[p.id]?.name ?? p.id}`, cx, py + 26 * u, 22 * u, C.dim, 'center', 800, 0, cw - 30 * u);
+    text(ctx, `${Math.round(p.score).toLocaleString('en-US')} pts`, cx, py + 62 * u, 40 * u, C.white, 'center', 900, 0, cw - 30 * u);
     text(ctx, `${Math.round(p.accuracy * 100)}% acc`, cx, py + 92 * u, 20 * u, C.dim, 'center', 600);
   });
 
+  text(ctx, `ARCADE · ${run.phases.map(p => Math.round(p.score).toLocaleString('en-US')).join(' + ')} = ${run.total.toLocaleString('en-US')} pts COMBINED`, w / 2, h * 0.635, 22 * u, C.gold, 'center', 800, 0, w * 0.94);
+  if (rank && x?.verdict) text(ctx, x.verdict, w / 2, h * 0.725, 24 * u, '#38bdf8', 'center', 800, 0, w * 0.96);
   if (run.medianReactionMs > 0) text(ctx, `Median reaction ${Math.round(run.medianReactionMs)} ms`, w / 2, h * 0.68, 30 * u, C.white, 'center', 700);
   else if (rank) text(ctx, 'No valid reactions recorded', w / 2, h * 0.68, 30 * u, C.dim, 'center', 700);
   if (rank) text(ctx, proLine(pro), w / 2, h * 0.77, (pro ? 34 : 26) * u, pro ? C.cyan : C.dim, 'center', pro ? 800 : 600, pro ? 14 * u : 0, w * 0.94);
