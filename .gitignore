@@ -16,4 +16,4 @@ docs/*
 !docs/jetbrains/
 
 # IDE settings
-.idea/
+.idea/workspace.xml
