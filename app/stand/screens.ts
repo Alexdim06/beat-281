@@ -1,6 +1,7 @@
 // Canvas 2D screens in an original neon-geometric style. System fonts only, no images, no network.
 // Everything scales with u = min(w/1280, h/720), so 1280x720 .. 4K look the same.
 // `t` is milliseconds: absolute (performance.now) for attract/board, ms since the screen opened for drawResult.
+import { LOGO_URI } from './logo';
 import type { LeaderboardEntry, PhaseId, ProComparison, RunResult } from '../contracts';
 
 import { comboMult } from '../game/combo';
@@ -140,10 +141,13 @@ export function drawQr(ctx: Ctx, m: boolean[][], x: number, y: number, size: num
 export interface AttractInfo { date: string; best: number; games: number; facts: string[] }
 export const ATTRACT_CARD_MS = 6000, ATTRACT_CARDS = 4;
 
+const logoImg = typeof Image !== 'undefined' ? Object.assign(new Image(), { src: LOGO_URI }) : null;
+
 export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: LeaderboardEntry[], info?: AttractInfo): void {
   const u = unit(w, h);
   background(ctx, w, h, t);
   const pulse = 0.5 + 0.5 * Math.sin(t / 400);
+  if (logoImg?.complete && logoImg.naturalWidth) ctx.drawImage(logoImg, 24 * u, 24 * u, 96 * u, 96 * u);
   text(ctx, 'SKYLINE REFLEX', w / 2, h * 0.115, 96 * u, C.cyan, 'center', 900, (18 + 18 * pulse) * u, w * 0.9);
   if (info) text(ctx, `DAILY CHALLENGE ${info.date}`, w / 2, h * 0.215, 34 * u, C.white, 'center', 700, 0, w * 0.9);
 

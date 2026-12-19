@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo-wordmark.svg" alt="SKYLINE REFLEX" width="520"></p>
+
 # SKYLINE REFLEX
 
 **A 70-second reaction and aim arcade for event booths: fair, fast, fully offline, and scored against aggregated pro-match data.**
