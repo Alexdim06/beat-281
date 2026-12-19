@@ -302,11 +302,11 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
   });
 
   text(ctx, `ARCADE · ${run.phases.map(p => Math.round(p.score).toLocaleString('en-US')).join(' + ')} = ${run.total.toLocaleString('en-US')} pts COMBINED`, w / 2, h * 0.635, 22 * u, C.gold, 'center', 800, 0, w * 0.94);
-  if (rank && x?.verdict) text(ctx, x.verdict, w / 2, h * 0.725, 24 * u, '#38bdf8', 'center', 800, 0, w * 0.96);
+  if (rank && x?.verdict) x.verdict.split(" | ").forEach((s, i) => text(ctx, s, w / 2, h * (0.722 + 0.034 * i), 22 * u, '#38bdf8', "center", 800, 0, w * 0.7));
   if (run.medianReactionMs > 0) text(ctx, `Median reaction ${Math.round(run.medianReactionMs)} ms`, w / 2, h * 0.68, 30 * u, C.white, 'center', 700);
   else if (rank) text(ctx, 'No valid reactions recorded', w / 2, h * 0.68, 30 * u, C.dim, 'center', 700);
-  if (rank) text(ctx, proLine(pro), w / 2, h * 0.77, (pro ? 34 : 26) * u, pro ? C.cyan : C.dim, 'center', pro ? 800 : 600, pro ? 14 * u : 0, w * 0.94);
-  if (rank && pro) text(ctx, proDetail(pro), w / 2, h * 0.83, 20 * u, C.dim, 'center', 600, 0, w * 0.94);
+  if (rank) text(ctx, proLine(pro), w / 2, h * 0.805, (pro ? 34 : 26) * u, pro ? C.cyan : C.dim, 'center', pro ? 800 : 600, pro ? 14 * u : 0, w * 0.94);
+  if (rank && pro) text(ctx, proDetail(pro), w / 2, h * 0.86, 20 * u, C.dim, 'center', 600, 0, w * 0.94);
   text(ctx, `Next player in ${Math.max(0, Math.ceil(secondsLeft))}s`, w / 2, h * 0.92, 26 * u, C.pink, 'center', 700);
 }
 
