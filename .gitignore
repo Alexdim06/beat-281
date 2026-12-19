@@ -13,4 +13,8 @@ tools/grid/out/
 *.csv
 qa-local/
 AI_SHOWCASE.md
-docs/
+docs/*
+!docs/jetbrains/
+
+# IDE settings
+.idea/

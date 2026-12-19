@@ -150,7 +150,8 @@ export function proLine(pro: ProComparison | null): string {
 /** Small second line: "hit taken → first hit back · n = 8,915 · source". Detail comes from the label's "(...)". */
 export function proDetail(pro: ProComparison): string {
   const detail = /\(([^)]*)\)\s*$/.exec(pro.metricLabel)?.[1].replace(/->/g, '→') ?? '';
-  return [detail, `n = ${pro.n.toLocaleString('en-US')}`, pro.source].filter(Boolean).join(' · ');
+  const source = pro.source.replace(/^pro tier-1 matches (.+) \(GRID\)$/, 'GRID pro data $1');
+  return [detail, `n = ${pro.n.toLocaleString('en-US')}`, source].filter(Boolean).join(' · ');
 }
 
 /** t = ms since the result screen opened (drives the count-up). */

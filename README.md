@@ -6,7 +6,7 @@
 ![License: MIT](https://img.shields.io/badge/license-MIT-blue)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![Offline-first](https://img.shields.io/badge/offline--first-single%20HTML%20file-brightgreen)
-![Tests](https://img.shields.io/badge/tests-63%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/tests-70%20passing-brightgreen)
 ![Endurance](https://img.shields.io/badge/endurance-505%20games%2C%200%20errors-brightgreen)
 
 **Live demo:** coming soon.
@@ -31,7 +31,7 @@ A booth at an esports event has three problems:
 | TRACK | Hold the click on a moving target |
 | GO / NO-GO | Shoot cyan, never red |
 
-**Scoring.** Each phase is worth up to 3000 points, driven by reaction speed and accuracy; shooting a red decoy costs 250 points. 
+**Scoring.** Each phase is worth up to 3000 points, driven by reaction speed and accuracy; shooting a red decoy costs 250 points. Hits under 100 ms are treated as anticipation or scripted input: they award no points and are not recorded as reactions (`MIN_REACTION_MS` in `app/game/scoring.ts`).
 
 **Kiosk mode.** Context menu, text selection and drag are blocked, a right click does not start a game, the screen returns to the attract loop by itself, and a hidden operator resets a game in under 100 ms (`Shift+Alt+R`). `Shift+Alt+C` pressed twice within 3 s clears today's board, `Shift+Alt+B` opens the board window.
 
@@ -115,7 +115,12 @@ Without that file the game runs in a neutral mode with no pro comparison.
 
 ## Built with JetBrains
 
-IDE workflow notes will be added once the JetBrains tooling sessions are done.
+Developed in WebStorm with Junie and JetBrains Air (JetBrains AI credits only). What was actually done:
+
+- **Junie:** added 4 leaderboard tests (corrupt storage, ties, day rollover, 200-entry limit). It first rewrote existing tests instead of adding new ones; we caught that and re-prompted.
+- **Air:** fixed the data-source label on the result screen and documented the 100 ms anticipation rule.
+
+Screenshots of the sessions and test runs: [`docs/jetbrains/`](docs/jetbrains/).
 
 
 ## Author and licence

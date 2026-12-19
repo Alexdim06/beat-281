@@ -47,8 +47,8 @@ describe('screens', () => {
       .toBe('Faster than 62% of pro first-duel reaction times');
     const real = { percentile: 57, n: 8915, metricLabel: 'return-fire time (hit taken -> first hit back)', source: 'pro tier-1 matches 2025 (GRID)' };
     expect(proLine(real)).toBe('Faster than 57% of pro return-fire times');
-    expect(proDetail(real)).toBe('hit taken → first hit back · n = 8,915 · pro tier-1 matches 2025 (GRID)');
-    expect(proDetail({ ...real, metricLabel: 'first-duel reaction' })).toBe('n = 8,915 · pro tier-1 matches 2025 (GRID)');
+    expect(proDetail(real)).toBe('hit taken → first hit back · n = 8,915 · GRID pro data 2025');
+    expect(proDetail({ ...real, metricLabel: 'first-duel reaction' })).toBe('n = 8,915 · GRID pro data 2025');
     expect(proLine(null)).not.toMatch(/Faster/);
   });
 });
