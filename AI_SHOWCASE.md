@@ -1,6 +1,6 @@
 # AI Showcase: a team of AI agents builds SKYLINE REFLEX
 
-Case study for the *Best AI-Powered Workflow Story* bonus. It describes how the project was built; sections marked TODO are filled in from real sessions and must not be filled with anything that did not happen.
+Case study for the *Best AI-Powered Workflow Story* bonus. It describes how the project was built.
 
 ## The setup
 
@@ -26,7 +26,7 @@ Rules shared by all: zero cost, no raw GRID data in the repo, original names and
 ## What did not work / limits
 
 - QA round 1 scored the project at 44% (8 of 18 rules checklist items). The product was stable; what was missing was packaging (README, LICENSE, demo link, video) and the JetBrains evidence.
-- Early on the code was written outside any JetBrains IDE. This is stated openly; see the JetBrains section below for what was done afterwards. <!-- TODO (manager): keep, edit or remove once the real IDE history is known -->
+- Early on the code was written outside any JetBrains IDE. This is stated openly; see the JetBrains section below for what was done afterwards.
 - E2E files needed `// @ts-nocheck` until `@types/node` was added.
 - A free-text status file is easy to let drift; the PM had to keep it current by hand.
 

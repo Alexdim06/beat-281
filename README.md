@@ -13,7 +13,7 @@
 ![Tests](https://img.shields.io/badge/tests-103%20passing-brightgreen)
 ![Endurance](https://img.shields.io/badge/endurance-505%20games%2C%200%20errors-brightgreen)
 
-**Live demo:** TODO (published after the manager approves).
+**Live demo:** https://alexdim06.github.io/skyline-reflex/
 
 Built for the *Cloud9 x JetBrains: Sky's The Limit 2026* hackathon, category **Event Mini Game**.
 
