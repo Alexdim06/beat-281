@@ -8,6 +8,7 @@ export const MAX_PER_DAY = 200;
 export const KEEP_DAYS = 7;
 
 const mem = new Map<string, LeaderboardEntry[]>(); // used when localStorage is unusable
+const unsaved = new Set<string>(); // keys whose last storage write failed: memory is newer than storage
 const listeners = new Set<() => void>();
 let channel: BroadcastChannel | null = null;
 let wired = false;
@@ -38,7 +39,7 @@ function cmp(a: LeaderboardEntry, b: LeaderboardEntry): number {
 
 function read(key: string): LeaderboardEntry[] {
   const s = store();
-  if (s) {
+  if (s && !unsaved.has(key)) {
     try {
       const raw = s.getItem(key);
       if (raw != null) {
@@ -53,11 +54,12 @@ function read(key: string): LeaderboardEntry[] {
 function write(key: string, list: LeaderboardEntry[]): void {
   mem.set(key, list);
   const s = store();
-  if (!s) return;
+  if (!s) { unsaved.add(key); return; }
   try {
     s.setItem(key, JSON.stringify(list));
+    unsaved.delete(key);
     pruneOldDays(s);
-  } catch { /* quota/blocked: memory copy still serves this window */ }
+  } catch { unsaved.add(key); } // quota/blocked: memory copy serves this window only
 }
 
 function pruneOldDays(s: Storage): void {
@@ -115,10 +117,14 @@ export function todayStats(): { best: number; games: number } {
   return { best: list[0]?.total ?? 0, games: list.length };
 }
 
+/** True when today's scores live only in this window's memory (storage missing/blocked/full): the operator must know. */
+export const memoryOnly = (): boolean => unsaved.has(dayKey());
+
 export function clearToday(): void {
   wire();
   const key = dayKey();
   mem.delete(key);
+  unsaved.delete(key);
   try { store()?.removeItem(key); } catch { /* ignore */ }
   emit();
   notifyOthers();

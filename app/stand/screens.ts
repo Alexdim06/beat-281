@@ -169,7 +169,7 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
     text(ctx, facts[(Math.floor(t / (ATTRACT_CARD_MS * ATTRACT_CARDS)) * 2) % Math.max(1, facts.length)] ?? 'Real pro reaction data inside.', w / 2, mid + 20 * u, 56 * u, C.white, 'center', 800, 0, pw * 0.9);
   } else if (idx === 2) {
     text(ctx, 'BEAT THE PROS', w / 2, mid - 40 * u, 110 * u, C.pink, 'center', 900, 24 * u, pw * 0.9);
-    text(ctx, facts[2] ?? '3 drills. One minute.', w / 2, mid + 70 * u, 40 * u, C.white, 'center', 700, 0, pw * 0.92);
+    text(ctx, facts[2] ?? '3 drills. About 70 seconds.', w / 2, mid + 70 * u, 40 * u, C.white, 'center', 700, 0, pw * 0.92);
   } else {
     const p = (t % 3000) / 3000, cx = w / 2 - 200 * u, nx = w / 2 + 200 * u;
     drawTarget(ctx, cx, mid - 10 * u, 80 * u * Math.min(1, p * 6), 'go', t, u);
@@ -186,7 +186,7 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
   ctx.globalAlpha = 0.45 + 0.55 * pulse;
   text(ctx, 'CLICK TO START', w / 2, h * 0.865, 60 * u, C.pink, 'center', 900, 24 * u, w * 0.9);
   ctx.globalAlpha = 1;
-  const sub = info && info.games > 0 ? `TODAY'S BEST ${info.best.toLocaleString('en-US')}  ·  ${info.games} ${info.games === 1 ? 'GAME' : 'GAMES'} TODAY` : '3 DRILLS · ONE MINUTE · BEAT THE PROS';
+  const sub = info && info.games > 0 ? `TODAY'S BEST ${info.best.toLocaleString('en-US')}  ·  ${info.games} ${info.games === 1 ? 'SCORE' : 'SCORES'} SAVED` : '3 DRILLS · ABOUT 70 SEC · BEAT THE PROS';
   text(ctx, sub, w / 2, h * 0.93, 28 * u, C.white, 'center', 700, 0, w * 0.9);
   footer(ctx, w, h, u);
 }
@@ -214,6 +214,7 @@ export function drawTierFlash(ctx: Ctx, w: number, h: number, label: string, tie
   ctx.globalAlpha = 1;
 }
 
+export const drawStorageWarn = (ctx: Ctx, w: number, h: number) => { const u = unit(w, h); text(ctx, 'SCORES NOT SAVED: MEMORY ONLY', w - 16 * u, h - 14 * u, 18 * u, '#ffb020', 'right', 700); };
 export const drawMuted = (ctx: Ctx, w: number, h: number) => { const u = unit(w, h); text(ctx, 'SOUND OFF (M)', 16 * u, h - 14 * u, 18 * u, C.dim, 'left', 700); };
 
 /** phaseIndex is 0-based (0..2); displayed as 1/3..3/3. */
@@ -290,8 +291,8 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
   if (x && rank) {
     text(ctx, `RANK: ${x.title.toUpperCase()}`, w / 2, h * 0.425, 32 * u, x.rankIndex >= 3 ? C.gold : C.cyan, 'center', 900, 10 * u, w * 0.9);
     if (x.card) ctx.drawImage(x.card, w - 330 * u, 14 * u, 310 * u, 163 * u);
-    if (x.qr) { drawQr(ctx, x.qr, w - 180 * u, 196 * u, 160 * u); text(ctx, 'SCAN FOR YOUR CARD', w - 100 * u, 372 * u, 14 * u, C.dim, 'center', 700); }
-    text(ctx, `DAILY CHALLENGE ${x.date} · TODAY'S BEST ${x.best.toLocaleString('en-US')} · ${x.games} ${x.games === 1 ? 'GAME' : 'GAMES'} TODAY`, w / 2, h * 0.975, 18 * u, C.dim, 'center', 600, 0, w * 0.96);
+    if (x.qr) { drawQr(ctx, x.qr, w - 180 * u, 196 * u, 160 * u); text(ctx, 'SCAN FOR SCORE DATA', w - 100 * u, 372 * u, 14 * u, C.dim, 'center', 700); }
+    text(ctx, `DAILY CHALLENGE ${x.date} · TODAY'S BEST ${x.best.toLocaleString('en-US')} · ${x.games} ${x.games === 1 ? 'SCORE' : 'SCORES'} SAVED`, w / 2, h * 0.975, 18 * u, C.dim, 'center', 600, 0, w * 0.96);
   }
   text(ctx, rank ? `#${rank} TODAY` : 'No shots fired - try again', w / 2, h * 0.37, 38 * u, rank === 1 ? C.gold : rank ? C.cyan : C.pink, 'center', 900, 12 * u, w * 0.9);
 

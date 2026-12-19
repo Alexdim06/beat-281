@@ -40,3 +40,17 @@ describe('duel', () => {
     expect(duelVerdict(d)).toBe(`You beat ${d.rival.name} 2-1 | rival p50 = ${q[50]} ms, pro tier-1 matches 2025 (GRID)`);
   });
 });
+
+describe('one target decides exactly one round', () => {
+  const mk = () => createDuel(data as never, '2026-12-18', 50, 1)!;
+  it('ignores a second resolve for the same target (double click, late expiry)', () => {
+    const d = mk(); duelTarget(d, 1000);
+    duelResolve(d, 200); duelResolve(d, null); duelResolve(d, 150);
+    expect(d.wins + d.losses).toBe(1);
+  });
+  it('a new target resolves again; wins + losses never exceed targets', () => {
+    const d = mk();
+    for (let n = 1; n <= 5; n++) { duelTarget(d, n * 1000); duelResolve(d, null); duelResolve(d, 100); }
+    expect(d.wins + d.losses).toBe(5);
+  });
+});

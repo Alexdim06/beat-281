@@ -151,3 +151,18 @@ describe('leaderboard', () => {
     expect(stored.some((x) => x.callsign === 'P199' || x.callsign === 'LOW')).toBe(false);
   });
 });
+
+describe('failed storage write', () => {
+  it('keeps the new score visible, flags memory-only mode, and recovers', async () => {
+    const lb = await fresh();
+    lb.addScore(e('OLD', 201));
+    const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota'); });
+    expect(lb.addScore(e('NEW', 202))).toBe(1);
+    expect(lb.topToday(1)[0].total).toBe(202);
+    expect(lb.memoryOnly()).toBe(true);
+    set.mockRestore();
+    lb.addScore(e('MORE', 150));
+    expect(lb.memoryOnly()).toBe(false);
+    expect(lb.topToday(1)[0].total).toBe(202);
+  });
+});

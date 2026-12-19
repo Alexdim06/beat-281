@@ -22,13 +22,14 @@ export interface Duel {
   rival: Rival; q: number[]; source: string; rng: Rng;
   wins: number; losses: number;
   spawnAt: number; rivalMs: number; // current target
+  done: number; // spawnAt of the last resolved target: one target decides exactly one round
   last: { player: number | null; rival: number } | null;
 }
 
 export function createDuel(table: { available?: boolean; quantilesMs?: number[]; source?: string }, dateKey: string, level: number, seed: number): Duel | null {
   const q = table.quantilesMs;
   if (!table.available || !q || q.length !== 101) return null;
-  return { rival: rivalFor(dateKey, level), q, source: table.source ?? '', rng: mulberry32(seed ^ 0x9e3779b9), wins: 0, losses: 0, spawnAt: -1, rivalMs: 0, last: null };
+  return { rival: rivalFor(dateKey, level), q, source: table.source ?? '', rng: mulberry32(seed ^ 0x9e3779b9), wins: 0, losses: 0, spawnAt: -1, rivalMs: 0, done: -2, last: null };
 }
 
 /** Call every frame with the live target's spawn time; samples the rival's time once per target. */
@@ -39,6 +40,8 @@ export function duelTarget(d: Duel, spawnAt: number): void {
 
 /** Target resolved: playerMs = reaction, null = missed/expired (rival wins). */
 export function duelResolve(d: Duel, playerMs: number | null): void {
+  if (d.spawnAt === d.done) return; // extra click or late expiry on an already-decided target
+  d.done = d.spawnAt;
   d.last = { player: playerMs, rival: d.rivalMs };
   if (playerMs !== null && playerMs < d.rivalMs) d.wins++; else d.losses++;
 }

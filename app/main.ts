@@ -9,8 +9,8 @@ import { dailySeed, dateKey } from './game/daily';
 import { encodeQr } from './stand/qr';
 import { rankFor } from './stand/ranks';
 import { installKiosk, isBoardView, startBoard } from './stand/kiosk';
-import { addScore, allTotals, onLeaderboardChange, setLeaderboardNamespace, todayStats, topToday } from './stand/leaderboard';
-import { CARD_H, CARD_W, cardPayload, drawAttract, drawCard, drawCombo, drawDuel, drawHud, drawMuted, drawResult, drawTarget, drawTierFlash, proLine, type AttractInfo, type CardData, type ResultExtra } from './stand/screens';
+import { addScore, allTotals, memoryOnly, onLeaderboardChange, setLeaderboardNamespace, todayStats, topToday } from './stand/leaderboard';
+import { CARD_H, CARD_W, cardPayload, drawAttract, drawCard, drawCombo, drawDuel, drawHud, drawMuted, drawResult, drawStorageWarn, drawTarget, drawTierFlash, proLine, type AttractInfo, type CardData, type ResultExtra } from './stand/screens';
 import { FIELD_H, FIELD_W, INSTRUCTIONS, PHASE_IDS } from './game/phases';
 import { COUNTDOWN_MS, createGame, liveScore, phaseTimeLeft, pointerDown, pointerMove, pointerUp, reset, RESULT_MS, RESULT_SKIP_MS, update, type Game } from './game/state';
 
@@ -110,7 +110,7 @@ function boot() {
         if (combo >= 5) sfx.crack(); else sfx.miss();
         combo = nextCombo(combo, false); shake = 6;
         const t = g.phase?.t;
-        if (duel && g.phase?.id === 'flick' && t && !t.alive) { duelTarget(duel, t.spawnAt); duelResolve(duel, null); } // expired or too-early target: rival takes the round
+        if (duel && g.phase?.id === 'flick' && t && !t.alive && g.phase.spawned > 0) { duelTarget(duel, t.spawnAt); duelResolve(duel, null); } // expired or too-early target: rival takes the round
         if (t && !t.go && !t.alive) burst(t.x, t.y, true);
       }
       else if (e === 'end') {
@@ -264,6 +264,7 @@ function boot() {
     }
     ctx.restore();
     if (isMuted()) drawMuted(ctx, w, h);
+    if (memoryOnly()) drawStorageWarn(ctx, w, h);
   }
 
   // --- single rAF loop; game time advances in <=16 ms steps so ?speed= doesn't change behaviour ---
