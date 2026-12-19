@@ -1,0 +1,16 @@
+node_modules/
+dist/
+.env
+*.local
+test-results/
+playwright-report/
+# GRID data license: raw data and extracts must never be committed
+grid-data/
+*.jsonl
+*.parquet
+tools/grid/out/
+*.zst
+*.csv
+qa-local/
+AI_SHOWCASE.md
+docs/

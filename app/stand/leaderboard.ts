@@ -1,0 +1,118 @@
+// Daily local leaderboard. Persists to localStorage ("skyline:day:YYYY-MM-DD"), falls back to memory
+// if storage is missing/blocked/corrupt. Syncs other windows (the #board screen) via BroadcastChannel
+// and the "storage" event; startBoard() also polls as a last resort (see kiosk.ts).
+import type { LeaderboardEntry } from '../contracts';
+
+let PREFIX = 'skyline:day:';
+export const MAX_PER_DAY = 200;
+export const KEEP_DAYS = 7;
+
+const mem = new Map<string, LeaderboardEntry[]>(); // used when localStorage is unusable
+const listeners = new Set<() => void>();
+let channel: BroadcastChannel | null = null;
+let wired = false;
+
+/** Separate storage + sync channel, e.g. 'skyline-test:' for ?autoplay/?test so bots never touch the real board. Call before any other leaderboard function. */
+export function setLeaderboardNamespace(ns: string): void { PREFIX = `${ns}day:`; }
+
+function dayKey(ms = Date.now()): string {
+  const d = new Date(ms);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${PREFIX}${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+function store(): Storage | null {
+  try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; }
+}
+
+function valid(e: unknown): e is LeaderboardEntry {
+  const x = e as LeaderboardEntry;
+  return !!x && typeof x.callsign === 'string' && Number.isFinite(x.total)
+    && Number.isFinite(x.medianReactionMs) && Number.isFinite(x.at);
+}
+
+// Higher total wins; tie → faster median reaction; tie → whoever set it first.
+function cmp(a: LeaderboardEntry, b: LeaderboardEntry): number {
+  return b.total - a.total || a.medianReactionMs - b.medianReactionMs || a.at - b.at;
+}
+
+function read(key: string): LeaderboardEntry[] {
+  const s = store();
+  if (s) {
+    try {
+      const raw = s.getItem(key);
+      if (raw != null) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr.filter(valid).sort(cmp);
+      }
+    } catch { /* corrupt or blocked: fall through to memory */ }
+  }
+  return (mem.get(key) ?? []).slice();
+}
+
+function write(key: string, list: LeaderboardEntry[]): void {
+  mem.set(key, list);
+  const s = store();
+  if (!s) return;
+  try {
+    s.setItem(key, JSON.stringify(list));
+    pruneOldDays(s);
+  } catch { /* quota/blocked: memory copy still serves this window */ }
+}
+
+function pruneOldDays(s: Storage): void {
+  const cutoff = dayKey(Date.now() - KEEP_DAYS * 86400000);
+  const old: string[] = [];
+  for (let i = 0; i < s.length; i++) {
+    const k = s.key(i);
+    if (k && k.startsWith(PREFIX) && k < cutoff) old.push(k); // ISO dates sort lexicographically
+  }
+  old.forEach((k) => s.removeItem(k));
+  for (const k of mem.keys()) if (k < cutoff) mem.delete(k);
+}
+
+function emit(): void { listeners.forEach((cb) => { try { cb(); } catch { /* one bad listener must not kill others */ } }); }
+
+function notifyOthers(): void {
+  try { channel?.postMessage('changed'); } catch { /* channel closed */ }
+}
+
+function wire(): void {
+  if (wired) return;
+  wired = true;
+  try { channel = new BroadcastChannel(PREFIX); channel.onmessage = emit; } catch { channel = null; }
+  try { window.addEventListener('storage', (e) => { if (!e.key || e.key.startsWith(PREFIX)) emit(); }); } catch { /* no window */ }
+}
+
+/** Adds a score for today; returns its 1-based rank among today's scores (even if pruned by the cap). */
+export function addScore(e: LeaderboardEntry): number {
+  wire();
+  const key = dayKey();
+  const list = read(key);
+  list.push(e);
+  list.sort(cmp);
+  const rank = list.indexOf(e) + 1;
+  write(key, list.slice(0, MAX_PER_DAY));
+  emit();
+  notifyOthers();
+  return rank;
+}
+
+export function topToday(n: number): LeaderboardEntry[] {
+  return read(dayKey()).slice(0, Math.max(0, n));
+}
+
+export function clearToday(): void {
+  wire();
+  const key = dayKey();
+  mem.delete(key);
+  try { store()?.removeItem(key); } catch { /* ignore */ }
+  emit();
+  notifyOthers();
+}
+
+export function onLeaderboardChange(cb: () => void): () => void {
+  wire();
+  listeners.add(cb);
+  return () => { listeners.delete(cb); };
+}

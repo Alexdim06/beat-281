@@ -1,0 +1,97 @@
+// Booth hardening + hidden operator hotkeys + the second-screen board (#board).
+import { clearToday, onLeaderboardChange, topToday } from './leaderboard';
+import { drawBoard } from './screens';
+
+export function isBoardView(): boolean { return location.hash === '#board'; }
+
+/** Full-screen live TOP 10 for a second monitor. Updates via BroadcastChannel/storage event, plus a 2 s poll fallback. */
+export function startBoard(canvas: HTMLCanvasElement): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  let top = topToday(10);
+  let sig = JSON.stringify(top);
+  let newestAt: number | null = top.length ? Math.max(...top.map((e) => e.at)) : null;
+  let changedAt = -Infinity;
+
+  const refresh = () => {
+    const next = topToday(10);
+    const s = JSON.stringify(next);
+    if (s === sig) return;
+    const prevNewest = newestAt;
+    top = next; sig = s;
+    newestAt = top.length ? Math.max(...top.map((e) => e.at)) : null;
+    if (newestAt !== prevNewest) changedAt = performance.now();
+  };
+  onLeaderboardChange(refresh);
+  // shortcut: polling covers file:// where BroadcastChannel/storage events may not cross windows; cheap at 2 s.
+  setInterval(refresh, 2000);
+
+  const frame = (t: number) => {
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.round(window.innerWidth * dpr), h = Math.round(window.innerHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    const age = (t - changedAt) / 1000;
+    const flash = age < 8 ? (0.5 + 0.5 * Math.sin(age * 8)) * (1 - age / 8) : 0;
+    drawBoard(ctx, w, h, t, top, newestAt, flash);
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+}
+
+let installed: (() => void) | null = null;
+
+/** Locks the page for public use. Hidden: Shift+Alt+R reset, Shift+Alt+C (twice in 3 s) clear today, Shift+Alt+B open board. Returns an uninstall fn (tests). */
+export function installKiosk(opts: { onOperatorReset: () => void }): () => void {
+  installed?.();
+  const prevent = (e: Event) => e.preventDefault();
+  let clearArmedUntil = 0;
+  let toast: HTMLDivElement | null = null;
+  let toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+  const say = (msg: string, ms: number) => {
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.setAttribute('role', 'status');
+      toast.style.cssText = 'position:fixed;left:50%;top:24px;transform:translateX(-50%);z-index:9999;padding:14px 24px;'
+        + 'background:#1a0610;color:#ffd23f;border:2px solid #ff2e88;font:700 22px system-ui,sans-serif;pointer-events:none';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { if (toast) toast.style.display = 'none'; }, ms);
+  };
+
+  const onKey = (e: KeyboardEvent) => {
+    if (e.ctrlKey && ['+', '-', '=', '0'].includes(e.key)) { e.preventDefault(); return; } // browser zoom
+    if (!(e.shiftKey && e.altKey) || e.repeat) return;
+    // e.code, not e.key: Alt changes e.key on macOS.
+    if (e.code === 'KeyR') { e.preventDefault(); say('Operator reset', 1500); opts.onOperatorReset(); }
+    else if (e.code === 'KeyC') {
+      e.preventDefault();
+      if (Date.now() < clearArmedUntil) { clearArmedUntil = 0; clearToday(); say("Today's leaderboard cleared", 2000); }
+      else { clearArmedUntil = Date.now() + 3000; say("Press Shift+Alt+C again within 3 s to CLEAR today's leaderboard", 3000); }
+    } else if (e.code === 'KeyB') { e.preventDefault(); window.open('#board', 'skyline-board'); }
+  };
+  const onWheel = (e: WheelEvent) => { if (e.ctrlKey) e.preventDefault(); }; // pinch/ctrl+wheel zoom
+
+  const evs: [string, EventListener, AddEventListenerOptions?][] = [
+    ['contextmenu', prevent], ['selectstart', prevent], ['dragstart', prevent],
+    ['gesturestart', prevent], ['keydown', onKey as EventListener], ['wheel', onWheel as EventListener, { passive: false }],
+  ];
+  evs.forEach(([n, f, o]) => window.addEventListener(n, f, o));
+  const root = document.documentElement.style;
+  const prevSel = root.userSelect;
+  root.userSelect = 'none';
+  root.setProperty('-webkit-user-select', 'none');
+  root.setProperty('touch-action', 'none');
+
+  installed = () => {
+    evs.forEach(([n, f, o]) => window.removeEventListener(n, f, o));
+    root.userSelect = prevSel;
+    clearTimeout(toastTimer);
+    toast?.remove();
+    installed = null;
+  };
+  return installed;
+}

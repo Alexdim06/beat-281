@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest';
+import { compareToPros, compareWith, shareSlower } from './benchmarks';
+import data from './pro-benchmarks.json';
+
+// Fake, synthetic table: quantiles 100, 104, ..., 500 ms (uniform). Not real data.
+const fake = { available: true, metricLabel: 'synthetic', source: 'test', n: 5000, quantilesMs: Array.from({ length: 101 }, (_, k) => 100 + 4 * k) };
+
+describe('benchmarks', () => {
+  it('interpolates share of slower samples', () => {
+    expect(shareSlower(fake.quantilesMs, 300)).toBeCloseTo(50);
+    expect(shareSlower(fake.quantilesMs, 202)).toBeCloseTo(74.5);
+    expect(shareSlower(fake.quantilesMs, 50)).toBe(100);
+    expect(shareSlower(fake.quantilesMs, 900)).toBe(0);
+  });
+
+  it('handles flat quantile runs', () => {
+    const q = Array.from({ length: 101 }, (_, k) => (k < 50 ? 200 : 200 + k));
+    expect(shareSlower(q, 200)).toBeCloseTo(51);
+  });
+
+  it('builds a clamped, rounded comparison', () => {
+    expect(compareWith(fake, 300)).toEqual({ percentile: 50, n: 5000, metricLabel: 'synthetic', source: 'test' });
+    expect(compareWith(fake, 10)!.percentile).toBe(99);
+    expect(compareWith(fake, 9999)!.percentile).toBe(1);
+  });
+
+  it('returns null when unavailable or input invalid', () => {
+    expect(compareWith({ available: false }, 300)).toBeNull();
+    expect(compareWith(fake, NaN)).toBeNull();
+    expect(compareWith({ ...fake, quantilesMs: [1, 2] }, 300)).toBeNull();
+  });
+
+  it('bundled file: null if unavailable, else a valid comparison', () => {
+    const r = compareToPros(250);
+    if (!data.available) expect(r).toBeNull();
+    else expect(r!.percentile).toBeGreaterThanOrEqual(1);
+  });
+});

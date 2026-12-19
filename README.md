@@ -1,0 +1,123 @@
+# SKYLINE REFLEX
+
+**A 70-second reaction and aim arcade for event booths: fair, fast, fully offline, and scored against aggregated pro-match data.**
+
+
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
+![Offline-first](https://img.shields.io/badge/offline--first-single%20HTML%20file-brightgreen)
+![Tests](https://img.shields.io/badge/tests-63%20passing-brightgreen)
+![Endurance](https://img.shields.io/badge/endurance-505%20games%2C%200%20errors-brightgreen)
+
+**Live demo:** coming soon.
+
+Built for the *Cloud9 x JetBrains: Sky's The Limit 2026* hackathon, category **Event Mini Game**.
+
+## Why
+
+A booth at an esports event has three problems:
+
+1. **Queue.** Visitors will not wait through a long game. A session must be short (this one is about 70 s of play, under 80 s with the result screen) and need no explanation.
+2. **A fair, fast contest.** Mouse only, one button, instructions on every screen, a daily leaderboard that gives people a reason to try again.
+3. **Offline.** Event Wi-Fi is unreliable. Everything here, including the second-screen leaderboard, works with no network.
+
+## How it works
+
+**Three phases, about 20 s each:**
+
+| Phase | What you do |
+|---|---|
+| FLICK | Click targets as fast as you can |
+| TRACK | Hold the click on a moving target |
+| GO / NO-GO | Shoot cyan, never red |
+
+**Scoring.** Each phase is worth up to 3000 points, driven by reaction speed and accuracy; shooting a red decoy costs 250 points. 
+
+**Kiosk mode.** Context menu, text selection and drag are blocked, a right click does not start a game, the screen returns to the attract loop by itself, and a hidden operator resets a game in under 100 ms (`Shift+Alt+R`). `Shift+Alt+C` pressed twice within 3 s clears today's board, `Shift+Alt+B` opens the board window.
+
+**Second screen.** Open the same page with `#board` in a second window or monitor. It shows the daily top list and updates live through `BroadcastChannel` and the `storage` event (measured 26 ms over http, 29 ms over `file://`). Scores stay in `localStorage` (max 200 per day, 7 days kept).
+
+**Pro comparison.** After a game the result screen shows where your reaction falls among pro players. The metric is honest about what it is: **return-fire time**, the time from a pro first taking a gun hit from an enemy to that pro's first gun hit back on the same enemy. The data has no "enemy became visible" event, so true visual reaction time cannot be measured; this is the closest reaction-like signal in it. It is a fun proxy, not a lab test: pros answer while already in a fight, a booth player reacts from rest. Samples under 100 ms (already firing) and over 1500 ms (a new engagement) are dropped. The bundled result is n = 8,915 samples from 129 tier-1 series in 2025, median 281 ms. Full definition: [`tools/grid/METRIC.md`](tools/grid/METRIC.md).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Tools["tools/grid (offline, run by hand)"]
+    G[GRID starter data<br/>kept outside the repo] --> A[aggregate.py]
+  end
+  A -->|numbers only| P[app/data/pro-benchmarks.json]
+
+  subgraph App["Browser app (single HTML file)"]
+    M[main.ts] --> GM[game/<br/>state machine, phases, scoring]
+    M --> ST[stand/<br/>screens, audio, kiosk, leaderboard]
+    P --> B[data/benchmarks.ts<br/>percentile lookup]
+    GM --> ST
+    B --> ST
+  end
+
+  ST -->|write score| LS[(localStorage)]
+  ST -->|notify| BC{{BroadcastChannel}}
+  LS --> BV[Second screen: #board]
+  BC --> BV
+```
+
+- `app/game`: state machine (attract, countdown, phases, result, reset), phases, scoring, RNG.
+- `app/stand`: canvas screens, procedural audio, kiosk hardening, leaderboard.
+- `app/data`: the bundled aggregate and the percentile lookup.
+- `tools/grid`: Python script that turns raw GRID data into the aggregate (stdlib only).
+
+## Run locally
+
+```sh
+npm i
+npm run dev      # dev server
+npm run build    # type-check + single-file build -> dist/index.html
+npm test         # Vitest unit tests
+npm run e2e      # Playwright (build first: npx vite build)
+```
+
+The build is one self-contained `dist/index.html` (about 21 kB, 9 kB gzipped) that also runs from `file://`. Open it with `#board` appended for the second screen. Python tests: `python3 -m unittest discover tools/grid`.
+
+## Stack
+
+TypeScript, Vite (with `vite-plugin-singlefile`), Canvas 2D, Web Audio (procedural sound), Vitest + jsdom, Playwright, Python 3 for the data tool. No runtime dependencies, no external fonts or CDNs, no network requests.
+
+## Tests and QA
+
+Independent QA round 1 (18 Dec 2026):
+
+| Check | Result |
+|---|---|
+| Vitest unit tests | 41/41 |
+| Python `unittest` (tools/grid) | 11/11 |
+| Playwright E2E (http and `file://`) | 11/11 |
+| `tsc --noEmit` | clean |
+| Network requests during E2E | 0 |
+| Operator reset mid-game | 76 ms (http) / 68 ms (file) |
+
+**500-game endurance:** 505 consecutive games in 357 s (autoplay at speed 100, headless Chromium, forced GC before each measurement), 0 errors. JS heap 0.89 MB at game 5, 1.13 MB at game 257, 1.17 MB at game 505; DOM nodes 23 and listeners 9 throughout; 60 FPS throughout. The early heap growth is the leaderboard filling to its cap; from game 257 to 505 it grew by 0.04 MB. No leak.
+
+ 
+
+## GRID data and licence
+
+Pro benchmarks come from the GRID starter data supplied for the hackathon. **Only aggregates are committed**: `app/data/pro-benchmarks.json` holds the sample count, a metric label, a source label and 101 quantiles, nothing else. No raw rows, player names, match ids or excerpts are in this repository, and `.gitignore` excludes the data directory and raw formats. The data licence ends with the hackathon; do not reuse the data afterwards.
+
+To regenerate (after cloning the GRID starter data outside this repo, see [`tools/grid/README.md`](tools/grid/README.md)):
+
+```sh
+export STL_DATA_DIR=/path/to/grid-data
+python3 tools/grid/aggregate.py --event-filter 'VCT|Masters'
+```
+
+Without that file the game runs in a neutral mode with no pro comparison.
+
+## Built with JetBrains
+
+IDE workflow notes will be added once the JetBrains tooling sessions are done.
+
+
+## Author and licence
+
+Aleksandar Dimitrov ([github.com/Alexdim06](https://github.com/Alexdim06)). Released under the [MIT License](LICENSE).
