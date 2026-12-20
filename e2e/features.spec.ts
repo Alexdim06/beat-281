@@ -213,3 +213,33 @@ test('100 ms floor: instant clicks on a live target never score or enter reactio
   expect(p.hits).toBe(p.reactions.length);
   expect(w.errors).toEqual([]);
 });
+
+test('voluntary rematch advances the rival; reset gives the next visitor p50', async ({page}) => {
+  const level = () => page.evaluate(() => (window as any).__skyline.level);
+  // Autoplay skips results at 3s. Use a user-driven run with an accelerated browser clock instead.
+  await page.goto(TARGETS.file + '?test');
+  await page.clock.install();
+  await page.reload();
+  await page.clock.pauseAt(new Date(Date.now()+1200));
+  await page.mouse.click(640,360);
+  for (const tier of [50,25,10]) {
+    expect(await level()).toBe(tier);
+    for(let i=0;i<7;i++){
+      await page.clock.runFor(9500);
+      await page.mouse.click(610,350);
+    }
+    await page.clock.runFor(2400);
+    expect(await state(page)).toBe("result");
+    await page.mouse.click(640,607);
+    expect(await state(page)).toBe('result');
+    await page.clock.runFor(2100);
+    if(tier!==10){
+      await page.mouse.click(640,607);
+      expect(await state(page)).toBe('countdown');
+    }
+  }
+  await page.clock.runFor(7500);
+  expect(await state(page)).toBe('attract');
+  await page.mouse.click(640,360);
+  expect(await level()).toBe(50);
+});

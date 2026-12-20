@@ -6,10 +6,11 @@ import { games, SCREENS, TARGETS, todayKey, watch } from './helpers';
 // 500 consecutive autoplay games; heap after forced GC at start, ~250 and 500. Run alone: npx playwright test endurance
 const N = Number(process.env.ENDURANCE_GAMES || 500);
 
-test('endurance: 500 consecutive games', async ({ page }) => {
+const speed = Number(process.env.ENDURANCE_SPEED || 100);
+test(`endurance: ${N} consecutive games at ${speed}x`, async ({ page }) => {
   test.setTimeout(45 * 60_000);
   const w = watch(page, TARGETS.http);
-  await page.goto(TARGETS.http + '?autoplay&speed=100');
+  await page.goto(TARGETS.http + '?autoplay&speed=' + speed);
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Performance.enable');
   const key = await todayKey(page);
@@ -39,6 +40,9 @@ test('endurance: 500 consecutive games', async ({ page }) => {
   await expect.poll(() => games(page), { timeout: 25 * 60_000, intervals: [2000] }).toBeGreaterThanOrEqual(N);
   const c = await sample('end');
   fs.appendFileSync(path.join(SCREENS, '..', 'endurance.log'), `wall_s=${((Date.now() - start) / 1000).toFixed(0)} errors=${w.errors.length}\n`);
+  const activity = await page.evaluate(() => JSON.parse(localStorage.getItem('skyline-test:activity') || '{}'));
+  expect(activity.runs).toBeGreaterThanOrEqual(N);
+  expect(w.external).toEqual([]);
   expect(w.errors).toEqual([]);
   expect(c.heapMB).toBeLessThan(a.heapMB * 1.5 + 2);
   expect(c.lsEntries).toBeLessThanOrEqual(200);

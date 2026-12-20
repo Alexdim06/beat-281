@@ -1,7 +1,9 @@
+import { boothStats, showStats } from './stand/operator';
+import { shareLink, showSharedCard } from './stand/share';
 import { compareToPros, proFacts } from './data/benchmarks';
 import proData from './data/pro-benchmarks.json';
-import { createDuel, duelResolve, duelTarget, duelVerdict, duelWon, type Duel } from './game/duel';
-import { loadLevel, saveLevel } from './stand/duelLevel';
+import { createDuel, duelResolve, duelTarget, duelVerdict, type Duel } from './game/duel';
+import { loadLevel, onRematch } from './stand/duelLevel';
 import type { LeaderboardEntry, ProComparison } from './contracts';
 import { isMuted, sfx, toggleMute, unlockAudio } from './stand/audio';
 import { isPerfect, nextCombo, tierFor, tierText } from './game/combo';
@@ -19,13 +21,16 @@ const params = new URLSearchParams(location.search);
 const autoplay = params.has('autoplay'), testMode = autoplay || params.has('test');
 if (testMode) setLeaderboardNamespace('skyline-test:'); // bots/e2e never touch the real board (incl. ?test#board)
 
-if (isBoardView()) startBoard(canvas);
+if (location.hash.startsWith('#score=')) showSharedCard(canvas);
+else if (isBoardView()) startBoard(canvas);
 else boot();
 
 function boot() {
   const ctx = canvas.getContext('2d')!;
-  const speed = autoplay ? Math.min(100, Math.max(1, Number(params.get('speed')) || 1)) : 1;
+  const speed = autoplay ? Math.min(500, Math.max(1, Number(params.get('speed')) || 1)) : 1;
 
+  const stats = boothStats(testMode);
+  const linked = location.protocol === "https:";
   const g: Game = createGame({ seed: () => (Math.random() * 2 ** 32) >>> 0, dailySeed: () => dailySeed(), epoch: () => Date.now() });
   let gameNow = 0, lastTs = performance.now(), audioUnlocked = false;
   let rank: number | null = null, pro: ProComparison | null = null;
@@ -43,6 +48,7 @@ function boot() {
   if (testMode) (window as any).__skyline = {
     get gamesPlayed() { return gamesPlayed; },
     get state() { return g.mode; },
+    get level() { return duelLevel; },
     get combo() { return combo; },
     game: g, // read-only peek for e2e tests (target position, phase, run)
     toClient: (x: number, y: number) => [fx + x * fs, fy + y * fs], // field → client px
@@ -94,9 +100,9 @@ function boot() {
   }
 
   // --- game events → sound, particles, leaderboard ---
-  function drain() {
+  function drain(rematchFrom?: number) {
     for (const e of g.events) {
-      if (e === 'start') { duelLevel = loadLevel(); duel = createDuel(proData, dateKey(), duelLevel, (Math.random() * 2 ** 32) >>> 0); sfx.start(); rank = null; pro = null; extra = null; combo = 0; }
+      if (e === 'start') { cardCanvas = null; cardName = ""; duelLevel = loadLevel(rematchFrom); duel = createDuel(proData, dateKey(), duelLevel, (Math.random() * 2 ** 32) >>> 0); sfx.start(); rank = null; pro = null; extra = null; combo = 0; }
       else if (e === 'phase') sfx.phase();
       else if (e === 'hit') {
         const rt = g.phase?.reactions[g.phase.reactions.length - 1] ?? 0;
@@ -123,11 +129,12 @@ function boot() {
           const date = dateKey(), p = pro?.percentile ?? null;
           const r = rankFor(run.total, pool, p);
           const cd: CardData = { callsign: run.callsign, total: run.total, title: r.title, medianMs: run.medianReactionMs, proText: proLine(pro), date, qr: null };
-          try { cd.qr = encodeQr(cardPayload(cd), 'L'); } catch { /* payload too long: card without QR */ }
+          stats.finish(run.medianReactionMs, duelLevel !== 50);
+          try { cd.qr = encodeQr(linked ? shareLink(cd) : cardPayload(cd), 'L'); } catch { /* payload too long: card without QR */ }
           cardCanvas = makeCard(cd); cardName = run.callsign;
-          extra = { verdict: duel ? duelVerdict(duel) : undefined, title: r.title, rankIndex: r.index, date, ...todayStats(), card: cardCanvas, qr: cd.qr };
+          extra = { linked, level: duel ? duelLevel : undefined, verdict: duel ? duelVerdict(duel) : undefined, title: r.title, rankIndex: r.index, date, ...todayStats(), card: cardCanvas, qr: cd.qr };
         }
-        if (duel && g.presses && !testMode) saveLevel(duelLevel, duelWon(duel));
+
         refreshBoard();
         gamesPlayed++;
         sfx.end();
@@ -139,6 +146,8 @@ function boot() {
   installKiosk({
     onOperatorReset: () => { reset(g, gameNow); P.fill(0); rank = null; pro = null; extra = null; duel = null; cardCanvas = null; cardName = ""; combo = 0; },
     onSaveCard: saveCard,
+    onStats: () => showStats(stats, todayStats().games),
+    onClear: () => stats.clear(),
     onToggleMute: () => toggleMute(),
   });
   window.addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey) toggleMute(); });
@@ -151,8 +160,12 @@ function boot() {
       if (e.button > 0) return; // any primary press; ignore right/middle
       canvas.setPointerCapture?.(e.pointerId);
       // timestamp the click between frames for fairer reaction times
-      pointerDown(g, toFx(e.clientX), toFy(e.clientY), gameNow + Math.max(0, Math.min(e.timeStamp - lastTs, 100)));
-      drain();
+      const now = gameNow + Math.max(0, Math.min(e.timeStamp - lastTs, 100));
+      const rematch = g.mode === 'result' && rank && duel && now - g.modeAt >= RESULT_SKIP_MS &&
+        now - g.modeAt < RESULT_MS && onRematch(e.clientX, e.clientY, w, h);
+      if (rematch) reset(g, now);
+      pointerDown(g, toFx(e.clientX), toFy(e.clientY), now);
+      drain(rematch ? duelLevel : undefined);
     });
     canvas.addEventListener('pointermove', e => pointerMove(g, toFx(e.clientX), toFy(e.clientY), gameNow));
     const up = () => pointerUp(g);
@@ -234,7 +247,7 @@ function boot() {
     ctx.save();
     if (shake > 0.2) { ctx.translate((Math.random() - 0.5) * shake * 2, (Math.random() - 0.5) * shake * 2); shake *= Math.pow(0.9, dt / 16); }
     if (g.mode === 'attract') {
-      combo = 0;
+      combo = 0; cardCanvas = null; cardName = ""; duelLevel = 50;
       const day = new Date().getDate(); // re-read after midnight so the attract top is today's
       if (day !== shownDay) { shownDay = day; refreshBoard(); }
       drawAttract(ctx, w, h, ts, top, info);
@@ -242,7 +255,7 @@ function boot() {
     else if (g.mode === 'countdown') {
       drawField(now, dt);
       bigText(String(Math.max(1, Math.ceil((COUNTDOWN_MS - (now - g.modeAt)) / 1000))), m * 0.3, h / 2);
-      bigText('GET READY', m * 0.05, h / 2 + m * 0.22, '#7ff6ff');
+      bigText(duelLevel === 50 ? 'GET READY' : duelLevel === 25 ? 'REMATCH  /  HARD' : 'REMATCH  /  ELITE', m * 0.05, h / 2 + m * 0.22, '#7ff6ff');
     } else if (g.mode === 'play') {
       drawField(now, dt);
       const id = PHASE_IDS[g.phaseIndex];

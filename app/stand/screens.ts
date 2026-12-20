@@ -1,6 +1,10 @@
+import { MAX_PER_DAY } from './leaderboard';
 // Canvas 2D screens in an original neon-geometric style. System fonts only, no images, no network.
 // Everything scales with u = min(w/1280, h/720), so 1280x720 .. 4K look the same.
 // `t` is milliseconds: absolute (performance.now) for attract/board, ms since the screen opened for drawResult.
+import { rematchBox } from './duelLevel';
+import { RESULT_SKIP_MS } from '../game/state';
+import { challengeResult, targetMs } from './challenge';
 import { LOGO_URI } from './logo';
 import type { LeaderboardEntry, PhaseId, ProComparison, RunResult } from '../contracts';
 
@@ -135,7 +139,8 @@ export function drawQr(ctx: Ctx, m: boolean[][], x: number, y: number, size: num
   const cell = size / (m.length + 8);
   ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, size, size);
   ctx.fillStyle = '#05060f';
-  m.forEach((row, j) => row.forEach((on, i) => { if (on) ctx.fillRect(x + (i + 4) * cell, y + (j + 4) * cell, cell + 0.6, cell + 0.6); }));
+  m.forEach((row, j) => row.forEach((on, i) => { if (!on) return; const left = Math.round(x+(i+4)*cell), top = Math.round(y+(j+4)*cell);
+    ctx.fillRect(left,top,Math.round(x+(i+5)*cell)-left,Math.round(y+(j+5)*cell)-top); }));
 }
 
 export interface AttractInfo { date: string; best: number; games: number; facts: string[] }
@@ -163,6 +168,9 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
       const cw = (pw - 40 * u) / 2, rh = (ph - 76 * u) / 5;
       rows(ctx, top.slice(0, 5), px + 10 * u, py + 64 * u, cw, rh, 30 * u);
       rows(ctx, top.slice(5, 10), px + 30 * u + cw, py + 64 * u, cw, rh, 30 * u, null, 0, 5);
+    } else if (targetMs() !== null) {
+      text(ctx, `BEAT ${targetMs()} ms`, w / 2, mid, 96 * u, C.cyan, 'center', 900, 12 * u, pw * 0.9);
+      text(ctx, 'Your median click time vs. pro return-fire time', w / 2, mid + 89 * u, 33 * u, C.white, 'center', 700, 0, pw * 0.9);
     } else text(ctx, 'No scores yet. Be the first.', w / 2, mid + 20 * u, 44 * u, C.dim, 'center', 700, 0, pw * 0.9);
   } else if (idx === 1) {
     text(ctx, 'PRO DATA', w / 2, py + 44 * u, 34 * u, C.gold, 'center', 800);
@@ -277,7 +285,11 @@ export function proDetail(pro: ProComparison): string {
 }
 
 /** t = ms since the result screen opened (drives the count-up). */
-export interface ResultExtra { verdict?: string; title: string; rankIndex: number; date: string; best: number; games: number; card: CanvasImageSource | null; qr: boolean[][] | null }
+export function standing(rank: number) {
+  return rank > MAX_PER_DAY ? 'OUTSIDE TOP ' + MAX_PER_DAY : '#' + rank + ' TODAY';
+}
+
+export interface ResultExtra { linked?: boolean; level?: number; verdict?: string; title: string; rankIndex: number; date: string; best: number; games: number; card: CanvasImageSource | null; qr: boolean[][] | null }
 
 export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunResult, rank: number | null, pro: ProComparison | null, secondsLeft: number, x?: ResultExtra): void {
   const u = unit(w, h);
@@ -285,34 +297,73 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
   const k = Math.max(0, Math.min(1, t / 1200));
   const shown = Math.round(run.total * (1 - Math.pow(1 - k, 3)));
 
-  text(ctx, run.callsign, w / 2, h * 0.11, 40 * u, C.white, 'center', 800, 0, w * 0.9);
-  text(ctx, shown.toLocaleString('en-US'), w / 2, h * 0.26, 130 * u, C.gold, 'center', 900, 26 * u);
-  // rank null = idle run (no shots), which is not saved
-  if (x && rank) {
-    text(ctx, `RANK: ${x.title.toUpperCase()}`, w / 2, h * 0.425, 32 * u, x.rankIndex >= 3 ? C.gold : C.cyan, 'center', 900, 10 * u, w * 0.9);
-    if (x.card) ctx.drawImage(x.card, w - 330 * u, 14 * u, 310 * u, 163 * u);
-    if (x.qr) { drawQr(ctx, x.qr, w - 180 * u, 196 * u, 160 * u); text(ctx, 'SCAN FOR SCORE DATA', w - 100 * u, 372 * u, 14 * u, C.dim, 'center', 700); }
-    text(ctx, `DAILY CHALLENGE ${x.date} · TODAY'S BEST ${x.best.toLocaleString('en-US')} · ${x.games} ${x.games === 1 ? 'SCORE' : 'SCORES'} SAVED`, w / 2, h * 0.975, 18 * u, C.dim, 'center', 600, 0, w * 0.96);
+  const center = w / 2;
+  const label = (s: string, y: number, size: number, color = C.white, width = 1100, weight = 800) =>
+    text(ctx, s, center, h * y, size * u, color, 'center', weight, 0, width * u);
+  if (!rank) {
+    label('No shots fired - try again', .4, 56);
+    label(`Next player in ${secondsLeft}s`, .57, 34, C.cyan);
+    return;
   }
-  text(ctx, rank ? `#${rank} TODAY` : 'No shots fired - try again', w / 2, h * 0.37, 38 * u, rank === 1 ? C.gold : rank ? C.cyan : C.pink, 'center', 900, 12 * u, w * 0.9);
-
-  const n = Math.max(1, run.phases.length);
-  const cw = Math.min(w * 0.9, 900 * u) / n, x0 = (w - cw * n) / 2, py = h * 0.45;
-  run.phases.forEach((p, i) => {
-    const cx = x0 + cw * (i + 0.5);
-    panel(ctx, x0 + cw * i + 8 * u, py, cw - 16 * u, 110 * u, u, i % 2 ? C.pink : C.cyan);
-    text(ctx, `GAME ${i + 1} · ${PHASES[p.id]?.name ?? p.id}`, cx, py + 26 * u, 22 * u, C.dim, 'center', 800, 0, cw - 30 * u);
-    text(ctx, `${Math.round(p.score).toLocaleString('en-US')} pts`, cx, py + 62 * u, 40 * u, C.white, 'center', 900, 0, cw - 30 * u);
-    text(ctx, `${Math.round(p.accuracy * 100)}% acc`, cx, py + 92 * u, 20 * u, C.dim, 'center', 600);
+  label(run.callsign, .068, 32, C.white, 600);
+  text(ctx, shown.toLocaleString('en-US'), center, h*.184, 116*u, C.gold, 'center', 900, 20*u, 550*u);
+  label(standing(rank), .302, 48, rank === 1 ? C.gold : C.cyan, 550, 900);
+  if (x) {
+    label(`RANK: ${x.title.toUpperCase()}`, .371, 25, C.white, 550);
+    const target = targetMs();
+    const margin = target && pro ? challengeResult(run.medianReactionMs, target) : null;
+    if (target && margin) {
+      panel(ctx, center-603*u,h*.048,294*u,196*u,u);
+      const left = (s:string, y:number, size:number, color:string) =>
+        text(ctx,s,center-456*u,h*.048+y*u,size*u,color,'center',800,0,268*u);
+      const won = Math.round(run.medianReactionMs) < target;
+      left(won ? 'BEAT ' + target + ' ms!' : 'BEAT ' + target + ' ms',33,25,won ? C.gold : C.cyan);
+      if (won && t < 1450 && !globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        ctx.save();
+        for (let i=0; i<36; i++) {
+          const f = (t - (i%6)*48)/1150;
+          if (f < 0 || f > 1) continue;
+          const side = i%2 ? 1 : -1;
+          const px = center + side*(278 + (i*37%76)*f)*u;
+          const py = h*.321 + (170*f*f - (130+i*71%184)*f)*u;
+          ctx.globalAlpha = Math.sin(Math.PI*f);
+          ctx.fillStyle = i%3===0 ? C.pink : i%3===1 ? C.gold : C.cyan;
+          ctx.fillRect(px,py,6*u,10*u);
+        }
+        ctx.restore();
+      }
+      left(`${Math.round(run.medianReactionMs)} ms`,86,50,C.white);
+      left(margin,137,30,C.gold);
+      left('vs. median pro return-fire',173,17,C.white);
+    }
+    if (x.qr) {
+      drawQr(ctx, x.qr, center+364*u, h*.045, 178*u);
+      text(ctx,x.linked ? 'SCAN TO SAVE CARD' : 'SCAN FOR SCORE DATA',center+453*u,h*.045+197*u,17*u,C.white,'center',800,0,292*u);
+    }
+    const gap = x.best - run.total;
+    label(`${x.games} ${x.games === 1 ? 'SCORE' : 'SCORES'} SAVED   /   ${gap > 0 ? gap.toLocaleString('en-US') + ' PTS TO TIE THE LEADER' : rank === 1 ? 'DAILY LEADER' : 'TIED ON POINTS'}`, .977, 17, C.white, 680);
+  }
+  const cw = 376*u, py = h*.417;
+  run.phases.forEach((p,i) => {
+    const cx = center + (i-1)*cw;
+    panel(ctx,cx-cw/2+8*u,py,cw-16*u,108*u,u,i===1 ? C.pink : C.cyan);
+    text(ctx,PHASES[p.id].name,cx,py+23*u,21*u,C.white,'center',800);
+    text(ctx,p.score.toLocaleString('en-US')+' pts',cx,py+60*u,38*u,C.white,'center',900);
+    text(ctx,Math.round(p.accuracy*100)+(p.id==='track'?'% on target':'% accuracy'),cx,py+91*u,17*u,C.cyan,'center',600);
   });
-
-  text(ctx, `ARCADE · ${run.phases.map(p => Math.round(p.score).toLocaleString('en-US')).join(' + ')} = ${run.total.toLocaleString('en-US')} pts COMBINED`, w / 2, h * 0.635, 22 * u, C.gold, 'center', 800, 0, w * 0.94);
-  if (rank && x?.verdict) x.verdict.split(" | ").forEach((s, i) => text(ctx, s, w / 2, h * (0.722 + 0.034 * i), 22 * u, '#38bdf8', "center", 800, 0, w * 0.7));
-  if (run.medianReactionMs > 0) text(ctx, `Median reaction ${Math.round(run.medianReactionMs)} ms`, w / 2, h * 0.68, 30 * u, C.white, 'center', 700);
-  else if (rank) text(ctx, 'No valid reactions recorded', w / 2, h * 0.68, 30 * u, C.dim, 'center', 700);
-  if (rank) text(ctx, proLine(pro), w / 2, h * 0.805, (pro ? 34 : 26) * u, pro ? C.cyan : C.dim, 'center', pro ? 800 : 600, pro ? 14 * u : 0, w * 0.94);
-  if (rank && pro) text(ctx, proDetail(pro), w / 2, h * 0.86, 20 * u, C.dim, 'center', 600, 0, w * 0.94);
-  text(ctx, `Next player in ${Math.max(0, Math.ceil(secondsLeft))}s`, w / 2, h * 0.92, 26 * u, C.pink, 'center', 700);
+  if (x?.verdict) label('FLICK   /   '+x.verdict.split(' | ')[0],.628,31,C.gold);
+  if (pro) {
+    label(proLine(pro),.69,28,C.cyan);
+    label(proDetail(pro),.742,18,C.white,1040,600);
+  } else label('No benchmark available',.71,23);
+  if (x?.level) {
+    const box = rematchBox(w,h), wait = Math.ceil((RESULT_SKIP_MS-t)/1000);
+    const tier = x.level === 50 ? 'HARD' : 'ELITE';
+    ctx.fillStyle = wait > 0 ? '#253448' : C.cyan;
+    ctx.fillRect(box.x,box.y,box.width,box.height);
+    text(ctx, wait>0 ? `REMATCH IN ${wait}s` : `REMATCH   /   ${tier}`,center,box.y+box.height/2,28*u,wait>0 ? C.white : C.bg,'center',900);
+  }
+  label(`Next player in ${secondsLeft}s`,.932,21,C.white);
 }
 
 /** Second-screen board. highlightAt = `at` of the newest score; flash 0..1 animates it. */
@@ -348,5 +399,23 @@ export function drawCard(ctx: Ctx, d: CardData): void {
   text(ctx, d.proText, L, 504, 28, C.cyan, 'left', 700, 0, mw);
   text(ctx, `DAILY CHALLENGE ${d.date}`, L, 556, 26, C.dim, 'left', 700, 0, mw);
   if (d.qr) { drawQr(ctx, d.qr, 800, 120, 340); text(ctx, 'SCAN FOR THE SCORE', 970, 484, 24, C.white, 'center', 700); }
+  if (!d.qr && targetMs()) {
+    const target = targetMs()!;
+    const margin = challengeResult(d.medianMs, target);
+    const color = d.medianMs > 0 && d.medianMs < target ? C.gold : C.cyan;
+    ctx.save();
+    ctx.translate(965,290);
+    for (let i=0; i<60; i++) {
+      ctx.rotate(Math.PI/30);
+      ctx.fillStyle = i%5 === 0 ? color : '#235478';
+      ctx.fillRect(-2,-175,4,i%5 === 0 ? 21 : 10);
+    }
+    text(ctx,'BEAT',0,-66,32,C.white,'center',800);
+    text(ctx,target+' ms',0,0,66,color,'center',900,14,282);
+    text(ctx,margin || 'TRY AGAIN',0,68,31,C.white,'center',800,0,258);
+    text(ctx,'PRO RETURN-FIRE MEDIAN',0,223,21,C.cyan,'center',800);
+    text(ctx,'SHARED SCORE  /  UNVERIFIED',0,266,17,C.dim,'center',700);
+    ctx.restore();
+  }
   text(ctx, NOTICE, w / 2, h - 18, 17, C.dim, 'center', 600, 0, w * 0.96);
 }
