@@ -12,7 +12,7 @@ One mouse, three drills and a rival for the very first visitor. Play a 70-second
 | --- | --- |
 | One offline HTML file, no login | TypeScript, Canvas and Web Audio |
 | Local leaderboard and daily CSV export | [1,130 automated rounds with zero recorded errors](endurance-1100.log) |
-| One-click rematch and automatic reset | [120 passing checks](#tests-and-qa) |
+| One-click rematch and automatic reset | [121 passing checks](#tests-and-qa) |
 
 <details>
 <summary>Preview the gameplay without leaving GitHub</summary>
