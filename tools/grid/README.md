@@ -7,7 +7,7 @@ Until it is run, the bundled file is `{"available": false}` and the game shows n
 Needs approval for the ~1.4 GB download. Clone OUTSIDE the project:
 
 ```sh
-cd /Users/a2992/projects/b/hackathons/cloud9-esports     # parent of src/
+cd /path/to/parent-directory     # parent of src/
 git clone --depth 1 https://github.com/cloud9esports/stl-hackathon-2026-grid-starter grid-data
 export STL_DATA_DIR="$PWD/grid-data"
 cd src

@@ -76,7 +76,7 @@ Result: items 1-4 were fixed before round 3 (100 ms reaction floor, separate aut
 
 ## JetBrains evidence
 
-The original tasks below were run on 19 Dec 2026 with the JetBrains AI Ultimate credits (about 0.18 of 35 credits used). Screenshots are in `docs/jetbrains/`.
+[Screenshots of the sessions and test runs](docs/jetbrains/).
 
 ### Junie (in WebStorm)
 Task: leaderboard tests. Prompt: "add tests for corrupt localStorage value, tie sorting, day rollover and the 200-entry limit; do not change leaderboard.ts".

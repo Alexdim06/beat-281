@@ -1,29 +1,25 @@
-<p align="center"><img src="assets/logo-wordmark.svg" alt="SKYLINE REFLEX" width="520"></p>
+# Skyline Reflex
 
-# SKYLINE REFLEX
+**[▶ Watch the 2:28 demo on YouTube](https://youtu.be/EIr58l3kzGU)** · **[Play now](https://alexdim06.github.io/skyline-reflex/)** · [Open the second screen](https://alexdim06.github.io/skyline-reflex/#board)
+
+[![Skyline Reflex — Can you beat 281 ms? Watch the gameplay demo on YouTube](assets/video-cover.png)](https://youtu.be/EIr58l3kzGU)
+
+One mouse, three drills and a rival for the very first visitor. Play a 70-second round, see where you stand on the daily board and take on a faster opponent with one click.
+
+**Why 281 ms?** That’s the median time to hit back across 8,915 exchanges in professional matches. Skyline Reflex compares your click time with that number for fun. The two tasks measure different skills.
+
+| At the booth | Under the hood |
+| --- | --- |
+| One offline HTML file, no login | TypeScript, Canvas and Web Audio |
+| Local leaderboard and daily CSV export | [1,130 automated rounds with zero recorded errors](endurance-1100.log) |
+| One-click rematch and automatic reset | [120 passing checks](#tests-and-qa) |
+
+<details>
+<summary>Preview the gameplay without leaving GitHub</summary>
 
 ![Automated game excerpts showing the challenge, drills, daily rank and hard rematch](assets/demo.gif)
 
-**Can you beat 281 ms?** One mouse, three drills and a daily leaderboard. The game runs offline in a single HTML file.
-
-
-![License: MIT](https://img.shields.io/badge/license-MIT-blue)
-![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
-![Offline-first](https://img.shields.io/badge/offline--first-single%20HTML%20file-brightgreen)
-![Tests](https://img.shields.io/badge/tests-120%20passing-brightgreen)
-![Endurance](https://img.shields.io/badge/endurance-1130%20games%2C%200%20errors-brightgreen)
-
-[Play now](https://alexdim06.github.io/skyline-reflex/) · [Second screen](https://alexdim06.github.io/skyline-reflex/#board) · [AI workflow](AI_SHOWCASE.md) · [Endurance log](endurance-1100.log)
-
-Built for the *Cloud9 x JetBrains: Sky's The Limit 2026* hackathon, category **Event Mini Game**.
-
-## Why
-
-A booth at an esports event has three problems:
-
-1. **Queue.** Visitors will not wait through a long game. A session must be short (this one is about 70 s to a score, then up to 10 s to reset) and need no explanation.
-2. **A fair, fast contest.** Mouse only, one button, instructions on every screen, a daily leaderboard that gives people a reason to try again.
-3. **Offline.** Event Wi-Fi is unreliable. Everything here, including the second-screen leaderboard, works with no network.
+</details>
 
 ## How it works
 
@@ -104,7 +100,7 @@ TypeScript, Vite (with `vite-plugin-singlefile`), Canvas 2D, Web Audio (procedur
 
 ## Tests and QA
 
-Local verification (20 Dec 2026). Playwright ran on an isolated copy with the same application source and a different port.
+Playwright ran on an isolated copy with the same application source and a different port.
 
 | Check | Result |
 |---|---|
@@ -113,7 +109,7 @@ Local verification (20 Dec 2026). Playwright ran on an isolated copy with the sa
 | Playwright E2E (HTTP, simulated HTTPS and `file://`) | 23/23 |
 | `tsc --noEmit` | clean |
 | Network requests during E2E | 0 |
-| Operator reset mid-game (18 Dec, earlier build) | 76 ms (http) / 68 ms (file) |
+| Operator reset mid-game (earlier build) | 76 ms (http) / 68 ms (file) |
 
 **1,100-round endurance target.** The [test log](endurance-1100.log) records 1,130 consecutive automated rounds in 159 s with zero recorded errors. The simulation kept running during the final three-second frame sample. Headless Chromium ran the autoplay input driver at 500× game time. We forced garbage collection before each sampling window. JS heap measured 1.03, 1.56 and 1.57 MB. All three samples recorded 60 DOM nodes and 10 listeners, with sampled frame rates of 60.1–60.2 FPS. The board stayed at 200 entries while the independent daily counter passed 1,100. An accelerated test cannot measure visitor engagement or full-day reliability.
 
@@ -134,15 +130,9 @@ python3 tools/grid/aggregate.py --event-filter 'VCT|Masters'
 
 Without that file the game runs in a neutral mode with no pro comparison.
 
-## Built with JetBrains
+## Development notes
 
-The team used WebStorm, Junie and JetBrains Air alongside AI coding agents. See [AI_SHOWCASE.md](AI_SHOWCASE.md) for attribution.
-
-- **Junie:** added 4 leaderboard tests (corrupt storage, ties, day rollover, 200-entry limit). It first rewrote existing tests instead of adding new ones; we caught that and re-prompted.
-- **Air:** fixed the data-source label on the result screen and documented the 100 ms anticipation rule.
-
-Screenshots of the sessions and test runs: [`docs/jetbrains/`](docs/jetbrains/).
-
+Built with WebStorm for the *Cloud9 × JetBrains Sky’s The Limit* hackathon in the **Event Mini Game** category. The [workflow case study](AI_SHOWCASE.md) follows a leaderboard test that passed while four requested cases were still missing.
 
 ## Author and licence
 
