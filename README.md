@@ -106,7 +106,7 @@ Playwright ran on an isolated copy with the same application source and a differ
 |---|---|
 | Vitest unit tests | 85/85 |
 | Python `unittest` (tools/grid) | 12/12 |
-| Playwright E2E (HTTP, simulated HTTPS and `file://`) | 23/23 |
+| Playwright E2E (HTTP, simulated HTTPS and `file://`) | 24/24 |
 | `tsc --noEmit` | clean |
 | Network requests during E2E | 0 |
 | Operator reset mid-game (earlier build) | 76 ms (http) / 68 ms (file) |

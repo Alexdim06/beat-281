@@ -160,3 +160,20 @@ test('viewports: 1280x720 and 3840x2160 render attract, play and result', async 
     await page.close();
   }
 });
+
+test('second screen fits the viewport at Retina and fractional scales after resize', async ({ browser }) => {
+  for (const scale of [2, 1.25, 1]) {
+    const page = await browser.newPage({ viewport: { width: 1512, height: 828 }, deviceScaleFactor: scale });
+    try {
+      await page.goto(TARGETS.file + '#board');
+      for (const viewport of [{ width: 1512, height: 828 }, { width: 1173, height: 695 }]) {
+        await page.setViewportSize(viewport);
+        await expect.poll(() => page.locator('canvas').evaluate((canvas: HTMLCanvasElement) => {
+          const box = canvas.getBoundingClientRect();
+          return [box.x, box.y, box.width, box.height, canvas.width, canvas.height];
+        }), {timeout: 3000}).toEqual([0, 0, viewport.width, viewport.height,
+          Math.round(viewport.width * scale), Math.round(viewport.height * scale)]);
+      }
+    } finally { await page.close(); }
+  }
+});

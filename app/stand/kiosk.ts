@@ -8,6 +8,9 @@ export function isBoardView(): boolean { return location.hash === '#board'; }
 export function startBoard(canvas: HTMLCanvasElement): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
+  // The drawing buffer uses physical pixels, but the layout must stay in CSS pixels.
+  canvas.style.width = '100vw';
+  canvas.style.height = '100vh';
   let top = topToday(10);
   let sig = JSON.stringify(top);
   let newestAt: number | null = top.length ? Math.max(...top.map((e) => e.at)) : null;

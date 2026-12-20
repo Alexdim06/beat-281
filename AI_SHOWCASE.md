@@ -22,7 +22,7 @@ The new cap test helped distinguish two questions. How many scores can the board
 
 Our review now starts with an observable outcome and a list of files the agent must leave unchanged. We compare counts, read the diff and run the whole suite. We did not measure hours saved.
 
-**Current build** · 85 Vitest tests, 12 Python tests, 23 Playwright scenarios. Earlier screenshots and QA milestones below retain their original counts. AI coding agents worked on the initial game and independent QA. A second agent implemented the later rematch, sharing, booth reporting and additional verification.
+**Current build** · 85 Vitest tests, 12 Python tests, 24 Playwright scenarios. Earlier screenshots and QA milestones below retain their original counts. AI coding agents worked on the initial game and independent QA. A second agent implemented the later rematch, sharing, booth reporting and additional verification.
 
 ## The setup
 
