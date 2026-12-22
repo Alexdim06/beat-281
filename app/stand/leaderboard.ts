@@ -32,9 +32,9 @@ function valid(e: unknown): e is LeaderboardEntry {
     && Number.isFinite(x.medianReactionMs) && Number.isFinite(x.at);
 }
 
-// Higher total wins; tie → faster median reaction; tie → whoever set it first.
+// Higher total wins; tie → faster median reaction (0 = no hits, so slowest); tie → whoever set it first.
 function cmp(a: LeaderboardEntry, b: LeaderboardEntry): number {
-  return b.total - a.total || a.medianReactionMs - b.medianReactionMs || a.at - b.at;
+  return b.total - a.total || (a.medianReactionMs || Infinity) - (b.medianReactionMs || Infinity) || a.at - b.at;
 }
 
 function read(key: string): LeaderboardEntry[] {

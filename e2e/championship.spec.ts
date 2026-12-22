@@ -39,3 +39,15 @@ test('clicking the duel button mirrors the duel and restores standings on escape
   await page.keyboard.press('Escape');
   await expect.poll(()=>drawn(board)).toContain('SET THE FIRST SCORE');
 });
+
+test('a round left in a hidden tab is dropped without a score',async({page})=>{
+  await hookText(page);await page.goto(TARGETS.file+'?test');await page.waitForTimeout(300);
+  await page.mouse.click(400,600);
+  await expect.poll(()=>drawn(page,140),{timeout:8000}).toContain('RIVAL');
+  await page.evaluate(()=>{
+    Object.defineProperty(document,'hidden',{value:true,configurable:true});
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await expect.poll(()=>drawn(page,140)).toContain('SKYLINE REFLEX');
+  expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.includes(':day:')))).toEqual([]);
+});

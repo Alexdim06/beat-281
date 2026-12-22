@@ -22,6 +22,9 @@ describe('leaderboard', () => {
     lb.addScore(e('SLOW', 500, 300, 1));
     expect(lb.addScore(e('FAST', 500, 200, 2))).toBe(1);
     expect(lb.addScore(e('LATE', 500, 200, 3))).toBe(2);
+    // median 0 means no hit was timed: slowest, never fastest
+    expect(lb.addScore(e('NOHITS', 500, 0, 0))).toBe(4);
+    expect(lb.addScore(e('NOHITS2', 500, 0, 5))).toBe(5);
   });
 
   it('persists across module reloads (localStorage)', async () => {

@@ -275,7 +275,7 @@ export function drawDuel(ctx: Ctx, w: number, h: number, v: DuelView): void {
     ctx.fillStyle=color;ctx.fillRect(x+60*u,(y-4)*u,bw*Math.min(1,ms/DUEL_SCALE_MS),8*u);
   };
   const time=v.elapsedMs;
-  bar(46,time===null?v.last?.rival??0:Math.min(time,v.rivalMs),C.pink,'PRO');
+  bar(46,time===null?v.last?.rival??0:Math.min(time,v.rivalMs),C.pink,'RIVAL');
   bar(71,time??v.last?.player??0,C.cyan,'YOU');
 }
 

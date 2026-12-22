@@ -205,6 +205,11 @@ function boot() {
     const up = () => pointerUp(g);
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up);
+    canvas.addEventListener('lostpointercapture', up);
+    // A round left in a hidden tab is dropped, not scored: the next visitor starts clean.
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && (g.mode === 'countdown' || g.mode === 'play')) reset(g, gameNow);
+    });
     canvas.addEventListener('contextmenu', e => e.preventDefault());
   }
 
