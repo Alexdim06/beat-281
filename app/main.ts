@@ -1,5 +1,6 @@
 import {Race,FaceOff} from './game/championship';
 import {pace,showdown} from './stand/showdown';
+import { RivalSight } from './stand/rival';
 import { relay } from './stand/spectator';
 import { city, reduced, halo } from './stand/arena';
 import { boothStats, showStats } from './stand/operator';
@@ -45,7 +46,7 @@ function boot() {
   let top: LeaderboardEntry[] = topToday(10);
   let gamesPlayed = 0, shownDay = new Date().getDate();
   let extra: ResultExtra | null = null, cardCanvas: HTMLCanvasElement | null = null, cardName = '';
-  let duel: Duel | null = null, duelLevel = 50;
+  let duel: Duel | null = null, duelLevel = 50, sight = new RivalSight();
   let combo = 0, shake = 0, slowUntil = 0, flashText = '', flashTier = 0, flashAt = -1e9;
   const facts = proFacts();
   const attractInfo = (): AttractInfo => ({ date: dateKey(), ...todayStats(), facts });
@@ -114,7 +115,7 @@ function boot() {
   // --- game events → sound, particles, leaderboard ---
   function drain(rematchFrom?: number) {
     for (const e of g.events) {
-      if (e === 'start') { race.start(topToday(1)[0]);beat=0;shake=0; P.fill(0);lastBurst=-Infinity;flashAt=-Infinity;if(rematchFrom===undefined) previous=undefined; cardCanvas = null; cardName = ""; duelLevel = loadLevel(rematchFrom); duel = createDuel(proData, dateKey(), duelLevel, (Math.random() * 2 ** 32) >>> 0); sfx.start(); rank = null; pro = null; extra = null; combo = 0; }
+      if (e === 'start') { sight = new RivalSight(); race.start(topToday(1)[0]);beat=0;shake=0; P.fill(0);lastBurst=-Infinity;flashAt=-Infinity;if(rematchFrom===undefined) previous=undefined; cardCanvas = null; cardName = ""; duelLevel = loadLevel(rematchFrom); duel = createDuel(proData, dateKey(), duelLevel, (Math.random() * 2 ** 32) >>> 0); sfx.start(); rank = null; pro = null; extra = null; combo = 0; }
       else if (e === 'phase') sfx.phase();
       else if (e === 'hit') {
         const rt = g.phase?.reactions[g.phase.reactions.length - 1] ?? 0;
@@ -235,10 +236,10 @@ function boot() {
 
   // --- rendering ---
   function drawField(now: number, dt: number) {
-    ctx.save();ctx.globalAlpha=.6;city(ctx,w,h,now);ctx.restore();
+    ctx.save();ctx.globalAlpha=.8;city(ctx,w,h,now);ctx.restore();
     ctx.save(); ctx.translate(fx, fy); ctx.scale(fs, fs);
     const bg=ctx.createRadialGradient(800,440,40,800,440,920);
-    bg.addColorStop(0,'#0a1c30c4');bg.addColorStop(1,'#040719a8');
+    bg.addColorStop(0,'#0a1c30a8');bg.addColorStop(1,'#04071988');
     ctx.fillStyle=bg;ctx.fillRect(0,0,FIELD_W,FIELD_H);
     ctx.strokeStyle = 'rgba(0,229,255,0.09)'; ctx.lineWidth = 1;
     ctx.beginPath();
@@ -269,6 +270,10 @@ function boot() {
         ctx.strokeStyle = col; ctx.globalAlpha = 0.5; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 10, -1.571, -1.571 + 6.283 * left); ctx.stroke(); ctx.globalAlpha = 1;
       }
+    }
+    if (p && !g.intro && duel && p.id === 'flick' && p.spawned > 0) {
+      if (p.t.alive) duelTarget(duel, p.t.spawnAt);
+      sight.update(p.t, now, duel.rivalMs); sight.draw(ctx, now);
     }
 
     const k = dt / 1000;

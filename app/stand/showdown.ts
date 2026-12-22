@@ -81,3 +81,28 @@ export function fireworks(c:Ctx,w:number,h:number,t:number){
   }
   c.restore();
 }
+
+export interface Coup{at:number;name:string;score:number;old:string;by:number}
+export const COUP_MS=5200;
+/** The crowd screen when today's leader falls. `t` = ms since the new score arrived. */
+export function coup(c:Ctx,w:number,h:number,t:number,clock:number,d:Coup){
+  city(c,w,h,clock);
+  const still=reduced(), u=Math.min(w/1280,h/720), k=still?1:Math.min(1,t/420), e=1-(1-k)**3;
+  c.save();c.fillStyle='#04081ba6';c.fillRect(0,0,w,h);
+  c.translate(w/2,h/2);c.scale(u,u);
+  if(!still){
+    c.save();c.rotate(t/9000);c.fillStyle='#ffd45514';
+    for(let i=0;i<14;i++){c.rotate(Math.PI/7);c.beginPath();c.moveTo(0,0);c.lineTo(1400,-90);c.lineTo(1400,90);c.fill()}
+    c.restore();
+  }
+  label(c,'NEW   #1',0,-248,60,pink);
+  c.save();c.scale(1.5-.5*e,1.5-.5*e);c.globalAlpha=e;label(c,d.name,0,-118,128,white,1180);c.restore();
+  label(c,Math.round(d.score*(still?1:Math.min(1,t/900))).toLocaleString('en-US'),0,66,190,gold);
+  const drop=still?1:Math.min(1,Math.max(0,(t-1100)/500));
+  c.globalAlpha=drop;
+  label(c,d.old+' falls to #2, by '+d.by.toLocaleString('en-US')+(d.by===1?' point':' points'),0,186+24*drop,38,blue);
+  label(c,'WHO’S NEXT?',0,292,34,white);
+  c.restore();
+  if(!still&&t<160){c.save();c.globalAlpha=1-t/160;c.fillStyle='#fff';c.fillRect(0,0,w,h);c.restore()}
+  fireworks(c,w,h,t);fireworks(c,w,h,t-1900);
+}

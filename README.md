@@ -6,7 +6,7 @@
 
 [![Beat 281 — Can you beat 281 ms? Watch the gameplay demo on YouTube](assets/video-cover.png)](https://youtu.be/EIr58l3kzGU)
 
-One mouse, three drills and a rival for the very first visitor. Play a 70-second round, see where you stand on the daily board and take on a faster opponent with one click.
+One mouse, three drills and a rival for the very first visitor: a pink crosshair races you to every Flick target, with its times drawn from professional matches. Play a 70-second round, see where you stand on the daily board and take on a faster opponent with one click.
 
 **Why 281 ms?** That’s the median time to hit back across 8,915 exchanges in professional matches. Beat 281 compares your click time with that number for fun. The two tasks measure different skills.
 
@@ -14,7 +14,7 @@ One mouse, three drills and a rival for the very first visitor. Play a 70-second
 | --- | --- |
 | One offline HTML file, no login | TypeScript, Canvas and Web Audio |
 | Local leaderboard and daily CSV export | [1,130 automated rounds with zero recorded errors](endurance-1100.log) |
-| One-click rematch and automatic reset | [137 passing checks](#tests-and-qa) |
+| One-click rematch and automatic reset | [141 passing checks](#tests-and-qa) |
 
 <details>
 <summary>Preview the gameplay without leaving GitHub</summary>
@@ -29,7 +29,7 @@ One mouse, three drills and a rival for the very first visitor. Play a 70-second
 
 **Face Off.** Press 2 at the title screen, then use A and L on the same keyboard, or the left and right half of a touch screen. Each player taps once to join, then waits for GO. The first valid response wins each heat. Early presses, reactions below 100 ms and responses at or after 1,200 ms do not count. Equal rounded times or two invalid attempts award no point. The match ends at 3 wins or after 5 heats. Press Escape to return. Duels do not affect solo records or operator solo counts.
 
-**Replay and rewards.** Closing seconds bring a pulse, a strict improvement over the daily leading score triggers fireworks, and results suggest one practice goal. Save a player edition PNG with Shift+Alt+S. Reduced-motion mode limits animation.
+**Replay and rewards.** Closing seconds bring a pulse, a strict improvement over the daily leading score triggers fireworks, and results suggest one practice goal. When a leader falls, the crowd screen stops everything for five seconds: the new name, the score and how many points the old leader lost by. Save a player edition PNG with Shift+Alt+S. Reduced-motion mode limits animation.
 
 ## How it works
 
@@ -45,7 +45,7 @@ One mouse, three drills and a rival for the very first visitor. Play a 70-second
 
 **Juice and sound.** Combo counter with a x1.0-x3.0 display multiplier (cosmetic, scoring is unchanged), short screen shake, a fixed particle pool, a tier flash per hit (ELITE <200 ms, FAST <250, GOOD <350, OK <500), a rising-pitch combo tick, a distinct chime plus 150 ms visual slow-motion on hits under 200 ms, and a crack sound when a streak of 5+ breaks (`app/game/combo.ts`, `app/stand/audio.ts`, all WebAudio synth).
 
-**Beat 281 ms.** Compare your median reaction time with the median time to hit back after taking damage in 8,915 GRID duels. The two tasks differ. This is a game challenge, not a measure of professional skill. The Flick opponent is fictional and samples a new time for each target from the same distribution.
+**Beat 281 ms.** Compare your median reaction time with the median time to hit back after taking damage in 8,915 GRID duels. The two tasks differ. This is a game challenge, not a measure of professional skill. The Flick opponent is fictional and samples a new time for each target from the same distribution. You see it on the field as a pink crosshair that reaches the target at exactly that time (`app/stand/rival.ts`). It never takes a target away from you or changes your points.
 
 **Rematch.** The last score appears during the countdown and the next run. The result shows the signed point difference. Only an explicit rematch carries this target forward. A new visitor always starts at p50. After three seconds on the results screen, click REMATCH to face Hard (p25), then Elite (p10). Elite is the limit. A click outside the button returns to the start screen. After ten seconds without a choice the booth resets. Difficulty never carries over to the next visitor.
 
@@ -114,9 +114,9 @@ All checks ran on the current build. The live-score test replays a whole round a
 
 | Check | Result |
 |---|---|
-| Vitest unit tests | 97/97 |
+| Vitest unit tests | 99/99 |
 | Python `unittest` (tools/grid) | 12/12 |
-| Playwright E2E (HTTP, simulated HTTPS and `file://`) | 28/28 |
+| Playwright E2E (HTTP, simulated HTTPS and `file://`) | 30/30 |
 | `tsc --noEmit` | clean |
 | External requests during endurance test | 0 |
 | Operator reset mid-game (earlier build) | 76 ms (http) / 68 ms (file) |

@@ -51,3 +51,21 @@ test('a round left in a hidden tab is dropped without a score',async({page})=>{
   await expect.poll(()=>drawn(page,140)).toContain('BEAT 281');
   expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.includes(':day:')))).toEqual([]);
 });
+
+test('the crowd screen announces a new leader, but not the first score',async({page,context})=>{
+  const board=await context.newPage();await hookText(board);await board.goto(TARGETS.file+'?test#board');
+  await page.goto(TARGETS.file+'?test');
+  const save=(callsign:string,total:number)=>board.evaluate(([c,n])=>{
+    const d=new Date(),p=(v:number)=>String(v).padStart(2,'0');
+    const key='skyline-test:day:'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());
+    const list=JSON.parse(localStorage.getItem(key)||'[]');
+    localStorage.setItem(key,JSON.stringify([...list,{callsign:c,total:n,medianReactionMs:300,at:Date.now()}]));
+  },[callsign,total] as const);
+  await save('BLAZE-LYNX-92',5000);
+  await expect.poll(()=>drawn(board),{timeout:5000}).toContain('BLAZE-LYNX-92');
+  expect(await drawn(board)).not.toContain('NEW   #1');
+  await save('NOVA-COMET-35',5304);
+  await expect.poll(()=>drawn(board),{timeout:5000}).toContain('BLAZE-LYNX-92 falls to #2, by 304 points');
+  await board.waitForTimeout(700);await board.screenshot({path:SCREENS+'/coup.png'});
+  await expect.poll(()=>drawn(board),{timeout:8000}).toContain("TODAY'S TOP 10");
+});

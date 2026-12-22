@@ -1,4 +1,4 @@
-import {showdown,isMirror,type Mirror} from './showdown';
+import {showdown,isMirror,coup,COUP_MS,type Coup,type Mirror} from './showdown';
 import { crowdChannel, validFeed, type Feed } from './spectator';
 // Booth hardening + hidden operator hotkeys + the second-screen board (#board).
 import { clearToday, onLeaderboardChange, topToday } from './leaderboard';
@@ -25,12 +25,14 @@ export function startBoard(canvas: HTMLCanvasElement, test=false): void {
   let sig = JSON.stringify(top);
   let newestAt: number | null = top.length ? Math.max(...top.map((e) => e.at)) : null;
   let changedAt = -Infinity;
+  let fallen: Coup | null = null;
 
   const refresh = () => {
     const next = topToday(10);
     const s = JSON.stringify(next);
     if (s === sig) return;
-    const prevNewest = newestAt;
+    const prevNewest = newestAt, was = top[0], now1 = next[0];
+    if (was && now1 && now1.total > was.total) fallen = { at: performance.now(), name: now1.callsign, score: now1.total, old: was.callsign, by: now1.total - was.total };
     top = next; sig = s;
     newestAt = top.length ? Math.max(...top.map((e) => e.at)) : null;
     if (newestAt !== prevNewest) changedAt = performance.now();
@@ -45,7 +47,8 @@ export function startBoard(canvas: HTMLCanvasElement, test=false): void {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     const age = (t - changedAt) / 1000;
     const flash = age < 8 ? (0.5 + 0.5 * Math.sin(age * 8)) * (1 - age / 8) : 0;
-    if(mirror && t-received<1500)showdown(ctx,w,h,t,mirror,true);
+    if(fallen && t-fallen.at<COUP_MS)coup(ctx,w,h,t-fallen.at,t,fallen);
+    else if(mirror && t-received<1500)showdown(ctx,w,h,t,mirror,true);
     else drawBoard(ctx, w, h, t, top, newestAt, flash, t-received<1500?live:null);
     requestAnimationFrame(frame);
   };

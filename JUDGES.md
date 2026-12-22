@@ -1,9 +1,9 @@
 # Beat 281 in two minutes
 
-1. Open the [game](https://alexdim06.github.io/skyline-reflex/) on a laptop with a mouse. Click once and play the three drills, about 70 seconds.
+1. Open the [game](https://alexdim06.github.io/skyline-reflex/) on a laptop with a mouse. Click once and play the three drills, about 70 seconds. In the first one, beat the pink crosshair to each target.
 2. On the result, look at the top left. Your median click races 281 ms, five times slower than real time. The gap you see is the real gap.
 3. Choose REMATCH after three seconds for a faster rival, or press 2 on the title screen for a duel on one keyboard (A and L).
-4. Open the [crowd screen](https://alexdim06.github.io/skyline-reflex/#board) in a second window of the same browser and play again.
+4. Open the [crowd screen](https://alexdim06.github.io/skyline-reflex/#board) in a second window of the same browser and play again. Beat the top score and the crowd screen announces it.
 
 | What to check | Where |
 | --- | --- |
