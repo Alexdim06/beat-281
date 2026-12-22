@@ -121,7 +121,7 @@ All checks ran on the current build. The live-score test replays a whole round a
 
 **1,100-round endurance target.** The [test log](endurance-1100.log) records 1,130 consecutive automated rounds in 159 s with zero recorded errors. The simulation kept running during the final three-second frame sample. Headless Chromium ran the autoplay input driver at 500× game time. We forced garbage collection before each sampling window. JS heap measured 1.10, 1.70 and 1.72 MB. Three samples recorded 61 DOM nodes, 10 listeners and 60.3 FPS. The board stayed at 200 entries while the independent daily counter passed 1,100. An accelerated test cannot measure visitor engagement or full-day reliability.
 
-Repeated on the current build: [1,132 rounds, test passed](endurance-current.txt).
+Repeated on the current build: [1,131 rounds, test passed](endurance-current.txt).
 
 To repeat after building, run `ENDURANCE_GAMES=1100 ENDURANCE_SPEED=500 npm run e2e -- endurance.spec`. Normal mouse play always runs at 1×.
 
