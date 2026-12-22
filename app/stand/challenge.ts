@@ -14,3 +14,9 @@ export function challengeResult(player: number, target: number): string | null {
   if (delta === 0) return 'TIED';
   return delta < 0 ? `${-delta} ms faster` : `${delta} ms slower`;
 }
+
+/** Track positions (0-1) of the player and the benchmark, five times slower than real time. Both freeze when the first one arrives, so the gap is the real difference. */
+export function replayRace(player: number, target: number, sinceMs: number): [number, number] {
+  const at = Math.max(0, Math.min(sinceMs / 5, player, target));
+  return [at / player, at / target];
+}

@@ -15,7 +15,7 @@ test('two keys, three wins, no solo score, restart and exit',async({page})=>{
   await see('CYAN WINS');
   await page.screenshot({path:SCREENS+'/wins.png'});
   await page.keyboard.press('2');await see('FACE OFF');await page.keyboard.press('Escape');
-  await see('SKYLINE REFLEX');
+  await see('BEAT 281');
   expect(await page.evaluate(()=>localStorage.getItem('skyline-test:activity'))).toBeNull();
   expect(w.errors).toEqual([]);
 });
@@ -48,6 +48,6 @@ test('a round left in a hidden tab is dropped without a score',async({page})=>{
     Object.defineProperty(document,'hidden',{value:true,configurable:true});
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await expect.poll(()=>drawn(page,140)).toContain('SKYLINE REFLEX');
+  await expect.poll(()=>drawn(page,140)).toContain('BEAT 281');
   expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.includes(':day:')))).toEqual([]);
 });

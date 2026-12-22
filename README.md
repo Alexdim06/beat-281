@@ -1,18 +1,20 @@
-# Skyline Reflex
+# Beat 281
 
-**[▶ Watch the 2:28 demo on YouTube](https://youtu.be/EIr58l3kzGU)** · **[Play now](https://alexdim06.github.io/skyline-reflex/)** · [Open the second screen](https://alexdim06.github.io/skyline-reflex/#board)
+*Previously named Skyline Reflex. The repository address and the current video still use the old name.*
 
-[![Skyline Reflex — Can you beat 281 ms? Watch the gameplay demo on YouTube](assets/video-cover.png)](https://youtu.be/EIr58l3kzGU)
+**[▶ Watch the 2:28 demo on YouTube](https://youtu.be/EIr58l3kzGU)** · **[Play now](https://alexdim06.github.io/skyline-reflex/)** · [Open the second screen](https://alexdim06.github.io/skyline-reflex/#board) · [For judges](JUDGES.md)
+
+[![Beat 281 — Can you beat 281 ms? Watch the gameplay demo on YouTube](assets/video-cover.png)](https://youtu.be/EIr58l3kzGU)
 
 One mouse, three drills and a rival for the very first visitor. Play a 70-second round, see where you stand on the daily board and take on a faster opponent with one click.
 
-**Why 281 ms?** That’s the median time to hit back across 8,915 exchanges in professional matches. Skyline Reflex compares your click time with that number for fun. The two tasks measure different skills.
+**Why 281 ms?** That’s the median time to hit back across 8,915 exchanges in professional matches. Beat 281 compares your click time with that number for fun. The two tasks measure different skills.
 
 | At the booth | Under the hood |
 | --- | --- |
 | One offline HTML file, no login | TypeScript, Canvas and Web Audio |
 | Local leaderboard and daily CSV export | [1,130 automated rounds with zero recorded errors](endurance-1100.log) |
-| One-click rematch and automatic reset | [136 passing checks](#tests-and-qa) |
+| One-click rematch and automatic reset | [137 passing checks](#tests-and-qa) |
 
 <details>
 <summary>Preview the gameplay without leaving GitHub</summary>
@@ -49,7 +51,7 @@ One mouse, three drills and a rival for the very first visitor. Play a 70-second
 
 **Daily challenge and ranks.** The local date seeds the target sequence, so everyone plays the same run that day (`app/game/daily.ts`). Rank titles Bronze, Silver, Gold, Platinum, Skyline come from the average of two tiers: the score's percentile against all stored scores and the pro percentile (`app/stand/ranks.ts`). There are no logins, so the only "streak" is today's best and the number of games played today.
 
-**Result card.** The result screen shows today's position, points, the gap to the leader and a QR code. The card is a 1200x630 canvas PNG (callsign, score, rank, median ms, pro line, date); `Shift+Alt+S` downloads it. On HTTPS, scanning the QR opens a shareable score card on the same host. Save the PNG or use the system share sheet where supported. The phone needs access to the site. The score is in the URL fragment and is explicitly unverified. It cannot write to the board. On file and HTTP, scanning returns plain score data (`SKYLINE|callsign|score|rank|ms|date`) without network access.
+**Result card.** The result screen shows today's position, points, the gap to the leader and a QR code. The card is a 1200x630 canvas PNG (callsign, score, rank, median ms, pro line, date); `Shift+Alt+S` downloads it. On HTTPS, scanning the QR opens a shareable score card on the same host. Save the PNG or use the system share sheet where supported. The phone needs access to the site. The score is in the URL fragment and is explicitly unverified. It cannot write to the board. On file and HTTP, scanning returns plain score data (`BEAT281|callsign|score|rank|ms|date`) without network access.
 
 **Operator report.** Press `Shift+Alt+O` between players for a snapshot of completed rounds, completed rematches and rounds under the displayed benchmark. Export CSV or close with Escape. The game clock keeps running. Each completed rematch also counts as a completed round. Counts are for a single booth browser and local calendar day. They exclude untouched rounds, reset with the board and do not measure unique people. Test and autoplay rounds use separate storage. Only the best 200 scores are retained per day. Lower scores show OUTSIDE TOP 200.
 
@@ -112,7 +114,7 @@ All checks ran on the current build. The live-score test replays a whole round a
 
 | Check | Result |
 |---|---|
-| Vitest unit tests | 96/96 |
+| Vitest unit tests | 97/97 |
 | Python `unittest` (tools/grid) | 12/12 |
 | Playwright E2E (HTTP, simulated HTTPS and `file://`) | 28/28 |
 | `tsc --noEmit` | clean |

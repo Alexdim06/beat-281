@@ -9,7 +9,7 @@ import { MAX_PER_DAY } from './leaderboard';
 // `t` is milliseconds: absolute (performance.now) for attract/board, ms since the screen opened for drawResult.
 import { rematchBox } from './duelLevel';
 import { RESULT_SKIP_MS } from '../game/state';
-import { challengeResult, targetMs } from './challenge';
+import { challengeResult, replayRace, targetMs } from './challenge';
 import { LOGO_URI } from './logo';
 import type { LeaderboardEntry, PhaseId, ProComparison, RunResult } from '../contracts';
 
@@ -131,7 +131,7 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
     ctx.fillStyle=shade; ctx.fillRect(0,0,w,h);
     ctx.translate(w/2,h/2); ctx.scale(u,u); ctx.translate(-640,-360);
     if(logoImg?.complete && logoImg.naturalWidth) ctx.drawImage(logoImg,64,33,65,65);
-    text(ctx,'SKYLINE REFLEX',146,68,31,C.white,'left',900);
+    text(ctx,'BEAT 281',146,68,31,C.white,'left',900);
     ctx.fillStyle='#142540';ctx.beginPath();ctx.roundRect(873,40,325,54,10);ctx.fill();
     text(ctx,'PRESS 2   /   1V1 DUEL',1035,68,23,C.cyan,'center',850);
     ctx.save();
@@ -167,7 +167,7 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
     ctx.restore();footer(ctx,w,h,u);return;
   }
   if (logoImg?.complete && logoImg.naturalWidth) ctx.drawImage(logoImg, 24 * u, 24 * u, 96 * u, 96 * u);
-  text(ctx, 'SKYLINE REFLEX', w / 2, h * 0.115, 96 * u, C.cyan, 'center', 900, (18 + 18 * pulse) * u, w * 0.9);
+  text(ctx, 'BEAT 281', w / 2, h * 0.115, 96 * u, C.cyan, 'center', 900, (18 + 18 * pulse) * u, w * 0.9);
   if (info) text(ctx, 'CLICK FOR SOLO    /    PRESS 2 FOR 1V1', w / 2, h * 0.215, 34 * u, C.white, 'center', 700, 0, w * 0.9);
 
   // rotating card: today's top 10 / pro fact / beat the pros / demo
@@ -324,7 +324,7 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
     const target = targetMs();
     const margin = target && pro ? challengeResult(run.medianReactionMs, target) : null;
     if (target && margin) {
-      panel(ctx, center-603*u,h*.048,294*u,196*u,u);
+      panel(ctx, center-603*u,h*.048,294*u,246*u,u);
       const left = (s:string, y:number, size:number, color:string) =>
         text(ctx,s,center-456*u,h*.048+y*u,size*u,color,'center',800,0,268*u);
       const won = Math.round(run.medianReactionMs) < target;
@@ -346,6 +346,13 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
       left(`${Math.round(run.medianReactionMs)} ms`,86,50,C.white);
       left(margin,137,30,C.gold);
       left('vs. median pro return-fire',173,17,C.white);
+      replayRace(run.medianReactionMs, target, reduced() ? Infinity : t - 700).forEach((at, i) => {
+        const y = h*.048 + (201 + i*26)*u, from = center - 535*u, len = 200*u, color = i ? C.pink : C.cyan;
+        text(ctx, i ? 'PRO' : 'YOU', center-567*u, y, 15*u, color, 'center', 800);
+        ctx.fillStyle = '#ffffff22'; ctx.fillRect(from, y-2*u, len, 4*u);
+        ctx.fillStyle = color; ctx.fillRect(from, y-2*u, len*at, 4*u);
+        ctx.beginPath(); ctx.arc(from + len*at, y, 7*u, 0, TAU); ctx.fill();
+      });
     }
     if (x.qr) {
       drawQr(ctx, x.qr, center+364*u, h*.045, 178*u);
@@ -394,7 +401,7 @@ export function drawBoard(ctx: Ctx, w: number, h: number, t: number, top: Leader
       text(ctx,str,x,y,size,color,'center',900,0,max);
     };
     const lead=top[0], racing=live.ghost!==undefined, gap=(live.ghost??lead?.total??0)-live.score;
-    title('SKYLINE REFLEX',-315,-290,38,C.white);
+    title('BEAT 281',-315,-290,38,C.white);
     title('LIVE   /   '+PHASES[PHASE_IDS[live.stage]].name,300,-290,35,C.cyan);
     panel(ctx,-592,-226,584,475,1,C.pink);
     title('CURRENT SCORE',-300,-163,27,C.white);
@@ -415,14 +422,14 @@ export function drawBoard(ctx: Ctx, w: number, h: number, t: number, top: Leader
     ctx.restore();footer(ctx,w,h,u);return;
   }
   text(ctx, "TODAY'S TOP 10", w / 2, 64 * u, 64 * u, C.cyan, 'center', 900, 20 * u);
-  text(ctx, 'SKYLINE REFLEX · play at the booth', w / 2, 116 * u, 24 * u, C.dim, 'center', 600);
+  text(ctx, 'BEAT 281 · play at the booth', w / 2, 116 * u, 24 * u, C.dim, 'center', 600);
   const pw = Math.min(w * 0.92, 1100 * u), px = (w - pw) / 2, py = 146 * u, ph = h - py - 44 * u;
   panel(ctx, px, py, pw, ph, u);
   const list = top.slice(0, 10);
   if (list.length) rows(ctx, list, px, py + 8 * u, pw, (ph - 16 * u) / 10, 36 * u, highlightAt, flash);
   else {
     text(ctx,'SET THE FIRST SCORE',w/2,py+ph*.28,55*u,C.white,'center',900);
-    text(ctx,targetMs()?'BEAT '+targetMs()+' ms':'SKYLINE REFLEX',w/2,py+ph*.51,92*u,C.cyan,'center',900,14*u);
+    text(ctx,targetMs()?'BEAT '+targetMs()+' ms':'BEAT 281',w/2,py+ph*.51,92*u,C.cyan,'center',900,14*u);
     text(ctx,'ONE MOUSE    /    THREE DRILLS    /    ~70 SEC',w/2,py+ph*.75,30*u,C.gold);
   }
   footer(ctx, w, h, u);
@@ -431,7 +438,7 @@ export function drawBoard(ctx: Ctx, w: number, h: number, t: number, top: Leader
 export interface CardData { callsign: string; total: number; title: string; medianMs: number; proText: string; date: string; qr: boolean[][] | null }
 export const CARD_W = 1200, CARD_H = 630;
 /** Short, anonymous QR payload: only the game callsign and the numbers shown on the card. */
-export const cardPayload = (d: CardData) => `SKYLINE|${d.callsign}|${d.total}|${d.title}|${Math.round(d.medianMs)}|${d.date}`;
+export const cardPayload = (d: CardData) => `BEAT281|${d.callsign}|${d.total}|${d.title}|${Math.round(d.medianMs)}|${d.date}`;
 
 /** Shareable result card (draw on a CARD_W x CARD_H canvas, export with toBlob). */
 export function drawCard(ctx: Ctx, d: CardData): void {
@@ -448,8 +455,8 @@ export function drawCard(ctx: Ctx, d: CardData): void {
   }
   ctx.fillStyle='#050d21';ctx.beginPath();ctx.roundRect(772,46,396,522,24);ctx.fill();
   text(ctx,'PLAYER EDITION   /   '+d.callsign.slice(-2),970,82,24,tone,'center',850);
-  text(ctx,'SKYLINE  •  '+d.date,970,536,19,C.dim,'center',800);
-  text(ctx, 'SKYLINE REFLEX', L, 62, 40, C.cyan, 'left', 900, 12, mw);
+  text(ctx,'BEAT 281  •  '+d.date,970,536,19,C.dim,'center',800);
+  text(ctx, 'BEAT 281', L, 62, 40, C.cyan, 'left', 900, 12, mw);
   text(ctx, d.callsign, L, 140, 58, C.white, 'left', 800, 0, mw);
   text(ctx, d.total.toLocaleString('en-US'), L, 262, 150, C.gold, 'left', 900, 24, mw);
   text(ctx, d.title.toUpperCase(), L, 380, 64, C.pink, 'left', 900, 16, mw);

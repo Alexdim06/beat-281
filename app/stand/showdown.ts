@@ -21,7 +21,7 @@ export function showdown(c:Ctx,w:number,h:number,t:number,d:Mirror,audience=fals
   const u=Math.min(w/1280,h/720);
   c.translate(w/2,h/2);c.scale(u,u);
   const go=d.phase==='go', end=d.phase==='end', ready=d.phase==='ready';
-  label(c,audience?'LIVE    /    1V1':'SKYLINE REFLEX    /    1V1',0,-301,25,white);
+  label(c,audience?'LIVE    /    1V1':'BEAT 281    /    1V1',0,-301,25,white);
   const winner=d.wins[0]===d.wins[1]?'DRAW':d.wins[0]>d.wins[1]?'CYAN WINS':'PINK WINS';
   label(c,end?winner:ready?'FACE OFF':'HEAT  '+d.round+'  /  5',0,-221,68,end?gold:white);
   for(let i=0;i<2;i++){
@@ -41,7 +41,7 @@ export function showdown(c:Ctx,w:number,h:number,t:number,d:Mirror,audience=fals
   const split=a===b?'TIE':a<b?'CYAN +1':'PINK +1';
   label(c,ready?'A + L':go?'GO':end?'GG':d.phase==='wait'?'WAIT':split,0,22,go?93:56,tint,236);
   label(c,end?'Press 2 to play again':ready?'Tap your key, or your side of a touch screen. First to 3 wins, up to 5 heats.':'Press your key or side on GO. Early taps forfeit this heat.',0,270,28,white);
-  label(c,audience?'SKYLINE REFLEX    /    FACE OFF':'ESC   /   BACK TO SOLO',0,329,18,'#aec1dd');
+  label(c,audience?'BEAT 281    /    FACE OFF':'ESC   /   BACK TO SOLO',0,329,18,'#aec1dd');
   c.restore();
 }
 export function pace(c:Ctx,w:number,h:number,you:number,ghost:number|undefined,name:string|undefined,seconds:number,t:number){
@@ -59,7 +59,7 @@ export function pace(c:Ctx,w:number,h:number,you:number,ghost:number|undefined,n
       c.fillStyle=i?pink:blue;c.fillRect(-180,-12+15*i,360*n/9000,9);
     }
     label(c,gap===0?'LEVEL':Math.abs(gap).toLocaleString('en-US')+(gap>0?' AHEAD':' BEHIND'),294,0,22,gap>=0?blue:pink,186);
-  }else label(c,seconds<=5?'FINAL STRETCH':'SKYLINE REFLEX     /     DAILY CHALLENGE',0,0,19,seconds<=5?gold:'#a9bfdf');
+  }else label(c,seconds<=5?'FINAL STRETCH':'BEAT 281     /     DAILY CHALLENGE',0,0,19,seconds<=5?gold:'#a9bfdf');
   c.restore();
 }
 export function fireworks(c:Ctx,w:number,h:number,t:number){

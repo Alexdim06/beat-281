@@ -15,7 +15,7 @@ const logo = 'data:image/svg+xml;base64,' + fs.readFileSync(path.join(SRC, 'asse
 // slot: [start, end] seconds from VIDEO-VO.md; caption = first column text; src = real clip(s) or a card id.
 const VO = [
   ['0:00', '0:08', 'Can you beat a pro?', 'Can you beat a pro? [..] Let\'s find out.'],
-  ['0:08', '0:22', 'Booths have 3 problems', 'A booth game has three problems. A long queue. Slow internet. And scores nobody trusts. Skyline Reflex fixes all three.'],
+  ['0:08', '0:22', 'Booths have 3 problems', 'A booth game has three problems. A long queue. Slow internet. And scores nobody trusts. Beat 281 fixes all three.'],
   ['0:22', '0:52', 'FLICK · TRACK · GO / NO-GO', 'One mouse. Seventy seconds. Three drills. Flick: hit the target as fast as you can, and race a rival built from real pro data. Track: keep the cursor on the moving target. Go, no-go: shoot cyan, never red.'],
   ['0:52', '1:05', 'Feel every hit', 'Every good hit feels good. Combos build a multiplier, the sound climbs, and a perfect hit slows time.'],
   ['1:05', '1:22', 'Your reaction vs real pro players', 'Then the verdict. Three games, one combined score, and the duel: did you beat the rival? You also see how you rank against real pro players. Scan the code and take your card home.'],
@@ -34,7 +34,7 @@ background:radial-gradient(1200px 700px at 50% 30%,#1a1450,#0a0820 70%);display:
 .c{color:#2ff3ff;text-shadow:0 0 24px #2ff3ff88}.p{color:#ff3d9a;text-shadow:0 0 24px #ff3d9a88}h1{font-size:110px;letter-spacing:2px}h2{font-size:64px}
 p{font-family:Arial,sans-serif;font-size:40px;color:#bcd2ee}.card{border:4px solid #2ff3ff;border-radius:32px;padding:70px 90px;box-shadow:0 0 50px #2ff3ff55,inset 0 0 40px #2ff3ff22;background:#120e38cc}
 img{width:150px}.tag{position:absolute;top:50px;left:60px;font-size:30px;color:#2ff3ff;display:flex;gap:16px;align-items:center}.tag img{width:56px}`;
-const page = (b, extra = '') => `<style>${css}${extra}</style><div class="tag"><img src="${logo}">SKYLINE REFLEX</div>${b}`;
+const page = (b, extra = '') => `<style>${css}${extra}</style><div class="tag"><img src="${logo}">BEAT 281</div>${b}`;
 const problem = (n, big, small, cls) => page(`<div class="card"><h2 class="${cls}">PROBLEM ${n} / 3</h2><h1>${big}</h1></div><p>${small}</p>`);
 const cards = {
   p1: problem(1, 'LONG QUEUE', 'One game, one player, everyone else waits.', 'c'),

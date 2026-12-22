@@ -105,7 +105,7 @@ function boot() {
     cardCanvas.toBlob(b => {
       if (!b) return;
       const a = document.createElement('a'), url = URL.createObjectURL(b);
-      a.href = url; a.download = `skyline-${cardName}.png`; a.click();
+      a.href = url; a.download = `beat281-${cardName}.png`; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
     }, 'image/png');
     return true;

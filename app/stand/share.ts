@@ -24,7 +24,7 @@ export function showSharedCard(canvas: HTMLCanvasElement) {
   document.body.style.cssText='background:#080d20;color:white;overflow:auto;text-align:center;cursor:auto;font:18px system-ui';
   const main = document.createElement('main');
   main.style.cssText='margin:auto;padding:5vh 4vw;max-width:900px';
-  main.innerHTML = '<h1>Skyline Reflex</h1><p>Shared score · Unverified</p>';
+  main.innerHTML = '<h1>Beat 281</h1><p>Shared score · Unverified</p>';
   document.body.append(main);
   if (data) {
     canvas.width = CARD_W; canvas.height = CARD_H;
@@ -35,7 +35,7 @@ export function showSharedCard(canvas: HTMLCanvasElement) {
     save.textContent='Save PNG';
     save.onclick=()=>{
       const a=document.createElement('a');
-      a.href=canvas.toDataURL(); a.download='Skyline-'+data.callsign+'.png'; a.click();
+      a.href=canvas.toDataURL(); a.download='Beat281-'+data.callsign+'.png'; a.click();
     };
     main.append(save);
     if (typeof navigator.share === 'function') {
@@ -43,7 +43,7 @@ export function showSharedCard(canvas: HTMLCanvasElement) {
       share.textContent = 'Share score';
       share.onclick = async () => {
         try {
-          await navigator.share({ title:'Skyline Reflex', text:'Can you beat my score of '+data.total+'?', url:location.href });
+          await navigator.share({ title:'Beat 281', text:'Can you beat my score of '+data.total+'?', url:location.href });
         } catch (error) {
           if (!(error instanceof DOMException && error.name === 'AbortError')) share.textContent = 'Share unavailable · Save PNG';
         }
@@ -52,7 +52,7 @@ export function showSharedCard(canvas: HTMLCanvasElement) {
     }
   } else { canvas.remove(); main.textContent='This score link is invalid.'; }
   const play=document.createElement('button');
-  play.textContent='Play Skyline Reflex';
+  play.textContent='Play Beat 281';
   play.onclick=()=>{ history.replaceState(null, '', location.pathname); location.reload(); };
   main.append(play);
   for (const b of main.querySelectorAll('button')) b.style.cssText='background:#2ef2ff;color:#040919;border:none;padding:15px 20px;margin:12px 4px;font:bold 16px system-ui;border-radius:8px;cursor:pointer';

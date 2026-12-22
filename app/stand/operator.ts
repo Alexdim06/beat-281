@@ -47,7 +47,7 @@ export function showStats(stats: ReturnType<typeof boothStats>, saved: number) {
   const panel = document.createElement('dialog');
   panel.id = 'activity';
   panel.style.cssText = 'background:#080e21;color:#f5fbff;border:2px solid #2ef2ff;border-radius:20px;padding:36px;font:18px system-ui;cursor:auto;width:min(78vw,620px)';
-  panel.innerHTML = `<strong style="color:#2ef2ff">SKYLINE REFLEX &nbsp; / &nbsp; BOOTH REPORT</strong>
+  panel.innerHTML = `<strong style="color:#2ef2ff">BEAT 281 &nbsp; / &nbsp; BOOTH REPORT</strong>
     <h2>${d.day}</h2><p>Completed rounds today · Includes rematches</p>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
     ${[[d.runs,'Rounds'],[d.rematches,'Rematches'],[d.wins,'Under '+targetMs()+' ms']].map(([n,s]) =>
@@ -63,7 +63,7 @@ export function showStats(stats: ReturnType<typeof boothStats>, saved: number) {
       + [d.day,d.runs,d.rematches,d.wins,targetMs(),saved].join(',');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'}));
-    a.download = 'skyline-'+d.day+'.csv';
+    a.download = 'beat281-'+d.day+'.csv';
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href),1000);
   };

@@ -94,7 +94,7 @@ for (const [vw, vh] of [[1280, 720], [3840, 2160]] as const) {
     expect(png.subarray(1, 4).toString('latin1')).toBe('PNG');
     expect(png.readUInt32BE(16)).toBe(1200);
     expect(png.readUInt32BE(20)).toBe(630);
-    expect(download.suggestedFilename()).toMatch(/^skyline-.+\.png$/);
+    expect(download.suggestedFilename()).toMatch(/^beat281-.+\.png$/);
     const texts = await drawn(page);
     await page.screenshot({ path: path.join(SCREENS, `result-card-${vw}x${vh}.png`) });
     const seen = await allDrawn(page);

@@ -58,6 +58,6 @@ describe('screens', () => {
   it('draws the result card and builds a short anonymous QR payload', () => {
     const d = { callsign: 'NEON-FOX-42', total: 5432, title: 'Gold', medianMs: 231.4, proText: 'Faster than 57%', date: '2026-12-19', qr: [[true]] };
     expect(() => drawCard(mockCtx(), d)).not.toThrow();
-    expect(cardPayload(d)).toBe('SKYLINE|NEON-FOX-42|5432|Gold|231|2026-12-19');
+    expect(cardPayload(d)).toBe('BEAT281|NEON-FOX-42|5432|Gold|231|2026-12-19');
   });
 });

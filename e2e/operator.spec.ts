@@ -34,7 +34,7 @@ test('shared card downloads at 1200x630 and never supplies a score to the game',
   const data = fs.readFileSync((await image.path())!);
   expect([data.readUInt32BE(16),data.readUInt32BE(20)]).toEqual([1200,630]);
   expect(await page.evaluate(()=>localStorage.length)).toBe(0);
-  await page.getByText('Play Skyline Reflex').click();
+  await page.getByText('Play Beat 281').click();
   await page.waitForURL(base);
   await page.waitForFunction(()=>document.querySelector('canvas')?.width===innerWidth*devicePixelRatio);
   await page.reload();
