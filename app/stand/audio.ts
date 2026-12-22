@@ -1,6 +1,7 @@
 // Procedural WebAudio SFX (oscillators + noise, no files). One AudioContext, created on first gesture.
 // Every call is a silent no-op when WebAudio is unavailable (jsdom, locked-down browsers).
 let ctx: AudioContext | null = null;
+let master:GainNode|undefined;
 let muted = false;
 const MUTE_KEY = 'skyline:muted';
 try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch { /* storage blocked */ }
@@ -9,6 +10,7 @@ export const isMuted = () => muted;
 /** Toggle (or set) mute; the choice is remembered across reloads. Returns the new state. */
 export function toggleMute(force?: boolean): boolean {
   muted = force ?? !muted;
+  if(master&&ctx)master.gain.setTargetAtTime(muted?0:.78,ctx.currentTime,.008);
   try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch { /* ignore */ }
   return muted;
 }
@@ -23,6 +25,9 @@ export function unlockAudio(): void {
       const AC = (globalThis as any).AudioContext ?? (globalThis as any).webkitAudioContext;
       if (!AC) return;
       ctx = new AC() as AudioContext;
+      master=ctx.createGain();master.gain.value=muted?0:.78;
+      const bus=ctx.createDynamicsCompressor();bus.threshold.value=-14;bus.ratio.value=5;
+      master.connect(bus).connect(ctx.destination);
     }
     if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
   } catch { ctx = null; }
@@ -40,7 +45,7 @@ function tone(freq: number, endFreq: number, dur: number, type: OscillatorType, 
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(vol, t0 + 0.005);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g).connect(ctx.destination);
+    o.connect(g).connect(master??ctx.destination);
     o.start(t0);
     o.stop(t0 + dur + 0.02);
   } catch { /* ignore */ }
@@ -63,13 +68,24 @@ function burst(dur: number, vol: number): void {
     f.frequency.value = 900;
     g.gain.setValueAtTime(vol, t0);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    src.connect(f).connect(g).connect(ctx.destination);
+    src.connect(f).connect(g).connect(master??ctx.destination);
     src.start(t0);
     src.stop(t0 + dur);
   } catch { /* ignore */ }
 }
 
 export const sfx = {
+  pulse(left=5){
+    tone(116,56,.19,'sine',.22);
+    tone(392*2**((5-left)/12),392,.08,'triangle',.075,.055);
+  },
+  record(){
+    burst(.23,.12);tone(165,55,.54,'sine',.32);
+    [392,494,587,784,988,1175,1568].forEach((f,i)=>{
+      tone(f,f,.48,'triangle',.12,i*.086);
+      tone(f/2,f/2,.72,'sine',.085,i*.086);
+    });
+  },
   start() { tone(330, 660, 0.12, 'square', 0.12); tone(660, 1320, 0.18, 'square', 0.1, 0.1); },
   hit(combo = 1) { const f = comboFreq(combo); tone(f * 2, f * 3, 0.07, 'triangle', 0.18); tone(f, f, 0.05, 'sine', 0.08); },
   // distinct from hit(): bright major chord sparkle plus a short noise "air" burst

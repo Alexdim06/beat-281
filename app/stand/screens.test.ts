@@ -9,7 +9,7 @@ function mockCtx(): CanvasRenderingContext2D {
     get(t, p) {
       if (p in t) return t[p];
       if (p === 'measureText') return (s: string) => ({ width: s.length * 10 });
-      if (p === 'createLinearGradient') return () => ({ addColorStop() {} });
+      if (p === 'createLinearGradient' || p === 'createRadialGradient') return () => ({ addColorStop() {} });
       return (...a: unknown[]) => { calls.push(String(p)); void a; };
     },
     set(t, p, v) { t[p] = v; return true; },

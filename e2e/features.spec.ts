@@ -16,7 +16,7 @@ test('attract rotates every 6 s and carries the unofficial notice', async ({ pag
   await hookText(page);
   const w = watch(page, base);
   await page.goto(base + '?test');
-  const cards = ["TODAY'S TOP 10", 'PRO DATA', 'BEAT THE PROS', 'SHOOT THE CIRCLE'];
+  const cards = ["CAN YOU BEAT", 'PRO DATA', 'YOUR TARGET', 'SHOOT THE CIRCLE'];
   const t0 = Date.now(), changes: { card: string; at: number }[] = [];
   let last = '';
   while (Date.now() - t0 < 25_000) {
@@ -98,7 +98,7 @@ for (const [vw, vh] of [[1280, 720], [3840, 2160]] as const) {
     const texts = await drawn(page);
     await page.screenshot({ path: path.join(SCREENS, `result-card-${vw}x${vh}.png`) });
     const seen = await allDrawn(page);
-    const rank = seen.filter(t => /^RANK: (BRONZE|SILVER|GOLD|PLATINUM|SKYLINE)$/.test(t));
+    const rank = seen.filter(t => /^SKILL TIER  \/  (BRONZE|SILVER|GOLD|PLATINUM|SKYLINE)$/.test(t));
     const combos = seen.filter(t => /^COMBO \d+$/.test(t));
     const tiers = seen.filter(t => /^(ELITE|FAST|GOOD|OK|SLOW) \d+ ms$/.test(t));
     const bad = seen.filter(t => BRAND.test(t) && t !== NOTICE);
@@ -215,6 +215,7 @@ test('100 ms floor: instant clicks on a live target never score or enter reactio
 });
 
 test('voluntary rematch advances the rival; reset gives the next visitor p50', async ({page}) => {
+  await hookText(page);
   const level = () => page.evaluate(() => (window as any).__skyline.level);
   // Autoplay skips results at 3s. Use a user-driven run with an accelerated browser clock instead.
   await page.goto(TARGETS.file + '?test');
@@ -224,12 +225,17 @@ test('voluntary rematch advances the rival; reset gives the next visitor p50', a
   await page.mouse.click(640,360);
   for (const tier of [50,25,10]) {
     expect(await level()).toBe(tier);
+    if(tier!==50){
+      await page.clock.runFor(450);
+      expect((await drawn(page)).some(line=>line.startsWith('BEAT YOUR SCORE'))).toBe(true);
+    }
     for(let i=0;i<7;i++){
       await page.clock.runFor(9500);
       await page.mouse.click(610,350);
     }
     await page.clock.runFor(2400);
     expect(await state(page)).toBe("result");
+    if(tier!==50) expect((await drawn(page)).some(line=>line.includes('PTS VS LAST RUN'))).toBe(true);
     await page.mouse.click(640,607);
     expect(await state(page)).toBe('result');
     await page.clock.runFor(2100);
@@ -242,4 +248,6 @@ test('voluntary rematch advances the rival; reset gives the next visitor p50', a
   expect(await state(page)).toBe('attract');
   await page.mouse.click(640,360);
   expect(await level()).toBe(50);
+  await page.clock.runFor(600);
+  expect((await drawn(page)).some(line=>line.startsWith('BEAT YOUR SCORE'))).toBe(false);
 });

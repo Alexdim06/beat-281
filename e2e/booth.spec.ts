@@ -40,7 +40,7 @@ for (const target of Object.keys(TARGETS) as Target[]) {
       await hookText(board);
       const wb = watch(board, base);
       await board.goto(base + '?test#board');
-      await expect.poll(() => drawn(board)).toContain('No scores yet today');
+      await expect.poll(() => drawn(board)).toContain('SET THE FIRST SCORE');
       const game = await context.newPage();
       const wg = watch(game, base);
       await game.goto(base + '?autoplay&speed=30');
@@ -125,7 +125,8 @@ test('real mouse run: score + today rank, auto-return, persists across reload; r
   fs.appendFileSync(path.join(SCREENS, '..', 'e2e-numbers.log'), `auto-return after ~${Date.now() - t0} ms on result\n`);
   // persists across reload
   await page.reload();
-  await expect.poll(() => drawn(page)).toContain(run.callsign);
+  // The high score card follows the opening challenge and the pro fact.
+  await expect.poll(() => drawn(page), { timeout: 16000 }).toContain(run.callsign);
   // resize mid-game
   await page.mouse.click(640, 400);
   await expect.poll(() => state(page), { timeout: 10_000 }).toBe('play');
@@ -176,4 +177,18 @@ test('second screen fits the viewport at Retina and fractional scales after resi
       }
     } finally { await page.close(); }
   }
+});
+
+test('spectator feed shows a run without saving it, then expires when the game closes', async ({ context }) => {
+  const board = await context.newPage();
+  await hookText(board);
+  await board.goto(TARGETS.http+'?test#board');
+  await expect.poll(()=>drawn(board)).toContain('SET THE FIRST SCORE');
+  const game = await context.newPage();
+  await game.goto(TARGETS.http+'?test');
+  await game.mouse.click(640,360);
+  await expect.poll(()=>drawn(board),{timeout:8000}).toContain('LIVE   /   FLICK');
+  await expect.poll(()=>drawn(board)).toContain('CURRENT SCORE');
+  await game.close();
+  await expect.poll(()=>drawn(board)).toContain('SET THE FIRST SCORE');
 });

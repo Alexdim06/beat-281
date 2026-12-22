@@ -3,7 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 export const TARGETS = {
-  http: 'http://localhost:4199/',
+  http: 'http://localhost:4381/',
   file: pathToFileURL(path.resolve('dist/index.html')).href,
 } as const;
 export type Target = keyof typeof TARGETS;

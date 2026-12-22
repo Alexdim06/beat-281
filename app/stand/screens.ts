@@ -1,3 +1,8 @@
+import {fireworks} from './showdown';
+import {coaching} from '../game/championship';
+import type { Feed } from './spectator';
+import { PHASE_IDS } from '../game/phases';
+import { city, reduced, award } from './arena';
 import { MAX_PER_DAY } from './leaderboard';
 // Canvas 2D screens in an original neon-geometric style. System fonts only, no images, no network.
 // Everything scales with u = min(w/1280, h/720), so 1280x720 .. 4K look the same.
@@ -38,54 +43,17 @@ function text(ctx: Ctx, s: string, x: number, y: number, px: number, color: stri
 
 // Deterministic skyline + scrolling perspective grid.
 function background(ctx: Ctx, w: number, h: number, t: number): void {
-  const u = unit(w, h);
   ctx.fillStyle = C.bg;
-  ctx.fillRect(0, 0, w, h);
-  const horizon = h * 0.62;
-  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
-  sky.addColorStop(0, '#05060f');
-  sky.addColorStop(1, '#2a0b3d');
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, horizon);
-
-  ctx.lineWidth = Math.max(1, 2 * u);
-  let x = 0;
-  for (let i = 0; x < w; i++) {
-    const bw = (40 + ((i * 37) % 70)) * u;
-    const bh = (60 + ((i * 53) % 190)) * u;
-    ctx.fillStyle = '#0a0c1c';
-    ctx.fillRect(x, horizon - bh, bw - 4 * u, bh);
-    ctx.strokeStyle = i % 3 ? 'rgba(46,242,255,0.35)' : 'rgba(255,46,136,0.45)';
-    ctx.strokeRect(x, horizon - bh, bw - 4 * u, bh);
-    x += bw;
-  }
-
-  ctx.fillStyle = '#07081a';
-  ctx.fillRect(0, horizon, w, h - horizon);
-  ctx.strokeStyle = 'rgba(255,46,136,0.35)';
-  ctx.beginPath();
-  const scroll = (t / 1000) % 1;
-  for (let k = 0; k < 12; k++) {
-    const p = (k + scroll) / 12;
-    const y = horizon + (h - horizon) * p * p;
-    ctx.moveTo(0, y); ctx.lineTo(w, y);
-  }
-  for (let k = -12; k <= 12; k++) {
-    ctx.moveTo(w / 2 + k * 30 * u, horizon);
-    ctx.lineTo(w / 2 + k * 260 * u, h);
-  }
-  ctx.stroke();
+  ctx.fillRect(0,0,w,h);
+  city(ctx,w,h,t);
+  ctx.fillStyle='#0307176b';ctx.fillRect(0,0,w,h);
 }
 
 function panel(ctx: Ctx, x: number, y: number, pw: number, ph: number, u: number, color = C.cyan): void {
-  ctx.fillStyle = 'rgba(5,6,15,0.78)';
-  ctx.fillRect(x, y, pw, ph);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = Math.max(1, 2 * u);
-  ctx.shadowColor = color;
-  ctx.shadowBlur = 12 * u;
-  ctx.strokeRect(x, y, pw, ph);
-  ctx.shadowBlur = 0;
+  ctx.fillStyle='#060e21ed';
+  ctx.beginPath();ctx.roundRect(x,y,pw,ph,12*u);ctx.fill();
+  ctx.strokeStyle=color+'77';ctx.lineWidth=1.5*u;ctx.stroke();
+  ctx.fillStyle=color;ctx.fillRect(x+16*u,y,42*u,3*u);
 }
 
 function rows(ctx: Ctx, list: LeaderboardEntry[], x: number, y: number, pw: number, rowH: number, px: number,
@@ -122,7 +90,7 @@ export function drawTarget(ctx: Ctx, x: number, y: number, r: number, kind: Targ
   ctx.shadowColor = col; ctx.shadowBlur = 25 * s; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 5 * s;
   ctx.beginPath();
   if (kind === 'go') ctx.arc(x, y, Math.max(0, r), 0, TAU); else poly(ctx, x, y, r, kind === 'nogo' ? 4 : 6);
-  ctx.stroke();
+  ctx.save();ctx.globalAlpha*=hot?.42:.18;ctx.fill();ctx.restore();ctx.stroke();
   ctx.shadowBlur = 0; ctx.lineWidth = 2 * s; ctx.beginPath();
   if (kind === 'nogo') {
     const d = r * 0.4; ctx.lineWidth = 6 * s;
@@ -151,10 +119,56 @@ const logoImg = typeof Image !== 'undefined' ? Object.assign(new Image(), { src:
 export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: LeaderboardEntry[], info?: AttractInfo): void {
   const u = unit(w, h);
   background(ctx, w, h, t);
+  if(reduced()) t=Math.floor(t/6000)*6000+3000;
   const pulse = 0.5 + 0.5 * Math.sin(t / 400);
+  // Dedicated challenge card. Keep the populated scoreboard, data and demo rotations.
+  const scene = Math.floor(t / ATTRACT_CARD_MS) % ATTRACT_CARDS;
+  const goal = targetMs();
+  if (goal !== null && (scene === 0 || (scene === 2 && !top.length))) {
+    ctx.save();
+    const shade=ctx.createLinearGradient(0,0,w,0);
+    shade.addColorStop(0,'#050718ec'); shade.addColorStop(.45,'#050718ce');shade.addColorStop(1,'#03142208');
+    ctx.fillStyle=shade; ctx.fillRect(0,0,w,h);
+    ctx.translate(w/2,h/2); ctx.scale(u,u); ctx.translate(-640,-360);
+    if(logoImg?.complete && logoImg.naturalWidth) ctx.drawImage(logoImg,64,33,65,65);
+    text(ctx,'SKYLINE REFLEX',146,68,31,C.white,'left',900);
+    ctx.fillStyle='#142540';ctx.beginPath();ctx.roundRect(873,40,325,54,10);ctx.fill();
+    text(ctx,'PRESS 2   /   1V1 DUEL',1035,68,23,C.cyan,'center',850);
+    ctx.save();
+    ctx.transform(1,0,-0.09,1,24,0);
+    text(ctx,scene===0?'CAN YOU BEAT':'YOUR TARGET',76,185,69,C.white,'left',900,0,594);
+    text(ctx,String(goal),78,305,188,C.cyan,'left',900,12,394);
+    text(ctx,scene===0?'ms?':'ms',472,335,81,C.gold,'left',900);
+    ctx.restore();
+    text(ctx,'Compare your median click time',78,432,27,C.white,'left',650);
+    text(ctx,'with pro return-fire data.',78,468,27,C.white,'left',650);
+    ctx.fillStyle=C.pink; ctx.beginPath();ctx.roundRect(78,526,534,76,12);ctx.fill();
+    text(ctx,'CLICK TO PLAY SOLO',345,565,31,'#09051b','center',900,0,500);
+    text(ctx,'ONE MOUSE    /    3 DRILLS    /    ~70 SEC',78,641,22,C.white,'left',800);
+    ctx.translate(948,360);
+    const light=ctx.createRadialGradient(0,0,2,0,0,310);
+    light.addColorStop(0,'#085d77');light.addColorStop(0.65,'#042037e6');light.addColorStop(1,'#05122800');
+    ctx.fillStyle=light;ctx.fillRect(-316,-316,632,632);
+    const ring=(r:number,color:string,size:number,a=0,len=TAU)=>{
+      ctx.beginPath();ctx.arc(0,0,r,a,a+len);ctx.strokeStyle=color;ctx.lineWidth=size;ctx.stroke();
+    };
+    for(const rad of [62,84,120,168,211,243])ring(rad,'#21536b',2);
+    for(let i=0;i<120;i++){
+      ctx.rotate(TAU/120);ctx.fillStyle=i%5?'#35728b':C.white;
+      ctx.fillRect(-1,-230,2,i%5?7:14);
+    }
+    const turn=t/2100;
+    for(let i=0;i<3;i++)ring(191,C.cyan,6,turn+i*TAU/3,1.66);
+    ring(145,C.pink,8,-turn,2.1);ring(145,C.pink,8,-turn+Math.PI,2.1);
+    ring(84,C.gold,3,turn*2,4.7);
+    for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);ctx.fillStyle=C.white;ctx.fillRect(-2,44,4,91)}
+    ctx.shadowColor=C.gold;ctx.shadowBlur=18;ctx.fillStyle=C.gold;ctx.beginPath();
+    ctx.arc(0,0,22+3*pulse,0,TAU);ctx.fill();
+    ctx.restore();footer(ctx,w,h,u);return;
+  }
   if (logoImg?.complete && logoImg.naturalWidth) ctx.drawImage(logoImg, 24 * u, 24 * u, 96 * u, 96 * u);
   text(ctx, 'SKYLINE REFLEX', w / 2, h * 0.115, 96 * u, C.cyan, 'center', 900, (18 + 18 * pulse) * u, w * 0.9);
-  if (info) text(ctx, `DAILY CHALLENGE ${info.date}`, w / 2, h * 0.215, 34 * u, C.white, 'center', 700, 0, w * 0.9);
+  if (info) text(ctx, 'CLICK FOR SOLO    /    PRESS 2 FOR 1V1', w / 2, h * 0.215, 34 * u, C.white, 'center', 700, 0, w * 0.9);
 
   // rotating card: today's top 10 / pro fact / beat the pros / demo
   const pw = Math.min(w * 0.94, 1180 * u), px = (w - pw) / 2, py = h * 0.28, ph = h * 0.5;
@@ -162,7 +176,7 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
   panel(ctx, px, py, pw, ph, u);
   ctx.globalAlpha = Math.max(0, Math.min(1, q * 8, (1 - q) * 8));
   const mid = py + ph / 2, facts = info?.facts ?? [];
-  if (idx === 0) {
+  if (idx === 0 || (idx === 2 && top.length)) {
     text(ctx, "TODAY'S TOP 10", w / 2, py + 34 * u, 34 * u, C.gold, 'center', 800);
     if (top.length) {
       const cw = (pw - 40 * u) / 2, rh = (ph - 76 * u) / 5;
@@ -179,7 +193,7 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
     text(ctx, 'BEAT THE PROS', w / 2, mid - 40 * u, 110 * u, C.pink, 'center', 900, 24 * u, pw * 0.9);
     text(ctx, facts[2] ?? '3 drills. About 70 seconds.', w / 2, mid + 70 * u, 40 * u, C.white, 'center', 700, 0, pw * 0.92);
   } else {
-    const p = (t % 3000) / 3000, cx = w / 2 - 200 * u, nx = w / 2 + 200 * u;
+    const p = reduced()?0.45:(t % 3000) / 3000, cx = w / 2 - 200 * u, nx = w / 2 + 200 * u;
     drawTarget(ctx, cx, mid - 10 * u, 80 * u * Math.min(1, p * 6), 'go', t, u);
     ctx.globalAlpha *= 0.5; ctx.strokeStyle = C.cyan; ctx.lineWidth = 3 * u; ctx.beginPath();
     ctx.arc(cx, mid - 10 * u, 98 * u, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - p)); ctx.stroke();
@@ -194,7 +208,7 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
   ctx.globalAlpha = 0.45 + 0.55 * pulse;
   text(ctx, 'CLICK TO START', w / 2, h * 0.865, 60 * u, C.pink, 'center', 900, 24 * u, w * 0.9);
   ctx.globalAlpha = 1;
-  const sub = info && info.games > 0 ? `TODAY'S BEST ${info.best.toLocaleString('en-US')}  ·  ${info.games} ${info.games === 1 ? 'SCORE' : 'SCORES'} SAVED` : '3 DRILLS · ABOUT 70 SEC · BEAT THE PROS';
+  const sub = info && info.games > 0 ? `TODAY'S BEST ${info.best.toLocaleString('en-US')}  ·  ${info.games} ${info.games === 1 ? 'SCORE' : 'SCORES'} SAVED` : '3 DRILLS · ABOUT 70 SEC · ONE MOUSE';
   text(ctx, sub, w / 2, h * 0.93, 28 * u, C.white, 'center', 700, 0, w * 0.9);
   footer(ctx, w, h, u);
 }
@@ -202,13 +216,12 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
 /** Combo meter + multiplier under the HUD bar. The multiplier is a display flourish; scoring.ts decides the points. */
 export function drawCombo(ctx: Ctx, w: number, h: number, combo: number): void {
   if (combo < 2) return;
-  const u = unit(w, h), mult = comboMult(combo), y = 128 * u, x = 24 * u;
-  text(ctx, `COMBO ${combo}`, x, y, 44 * u, mult >= 2 ? C.gold : C.cyan, 'left', 900, 14 * u);
-  text(ctx, `x${mult.toFixed(1)}`, x + 300 * u, y, 44 * u, C.white, 'left', 900);
-  const seg = mult >= 3 ? 5 : combo % 5;
-  for (let i = 0; i < 5; i++) {
-    ctx.fillStyle = i < seg || mult >= 3 ? C.gold : 'rgba(255,255,255,0.15)';
-    ctx.fillRect(x + i * 46 * u, y + 34 * u, 40 * u, 10 * u);
+  const u=unit(w,h), mult=comboMult(combo), x=w/2+228*u;
+  text(ctx,'COMBO '+combo,x,27*u,21*u,C.white,'center',800,0,144*u);
+  text(ctx,'×'+mult.toFixed(1),x,60*u,29*u,mult>=2?C.gold:C.cyan,'center',900);
+  for(let i=0;i<5;i++){
+    ctx.fillStyle=i<combo%5||mult>=3?C.gold:'#27334c';
+    ctx.fillRect(x+(i*24-58)*u,80*u,20*u,4*u);
   }
 }
 
@@ -216,9 +229,9 @@ const TIER_COLORS = [C.gold, C.cyan, C.white, C.dim, C.dim, C.dim];
 /** Big tier flash ("ELITE 187 ms") that pops and fades over ~800 ms. */
 export function drawTierFlash(ctx: Ctx, w: number, h: number, label: string, tierIndex: number, ageMs: number): void {
   if (ageMs < 0 || ageMs > 800) return;
-  const u = unit(w, h), pop = 1 + 0.35 * Math.max(0, 1 - ageMs / 150);
+  const u = unit(w, h), pop = 1 + (reduced()?0:.15) * Math.max(0, 1 - ageMs / 150);
   ctx.globalAlpha = Math.min(1, (800 - ageMs) / 400);
-  text(ctx, label, w / 2, h * 0.3, 64 * u * pop, TIER_COLORS[Math.min(tierIndex, 5)], 'center', 900, 22 * u, w * 0.9);
+  text(ctx, label, w / 2 - 200*u, 48*u, 28 * u * pop, TIER_COLORS[Math.min(tierIndex, 5)], 'center', 900, 7 * u, 170*u);
   ctx.globalAlpha = 1;
 }
 
@@ -233,8 +246,8 @@ export function drawHud(ctx: Ctx, w: number, h: number, phase: PhaseId, phaseInd
   ctx.fillStyle = 'rgba(5,6,15,0.72)';
   ctx.fillRect(0, 0, w, bh);
   text(ctx, `${Math.min(3, phaseIndex + 1)}/3`, 24 * u, 34 * u, 30 * u, C.dim, 'left', 800);
-  text(ctx, info.name, 100 * u, 34 * u, 40 * u, C.cyan, 'left', 900, 14 * u);
-  text(ctx, info.hint, 100 * u, 70 * u, 24 * u, C.white, 'left', 600, 0, w * 0.6);
+  text(ctx, info.name, 100 * u, 34 * u, 35 * u, C.cyan, 'left', 900, 8*u,220*u);
+  text(ctx, info.hint, 100 * u, 70 * u, 24 * u, C.white, 'left', 600, 0, 236*u);
   text(ctx, score.toLocaleString('en-US'), w - 24 * u, 40 * u, 52 * u, C.gold, 'right', 900, 14 * u);
   const secs = Math.max(0, Math.ceil(timeLeftMs / 1000));
   text(ctx, `${secs}s`, w - 24 * u, 76 * u, 22 * u, secs <= 5 ? C.red : C.dim, 'right', 700);
@@ -253,22 +266,17 @@ export interface DuelView { name: string; level: number; wins: number; losses: n
 const SKY = '#38bdf8', DUEL_SCALE_MS = 600;
 /** Flick-phase pro bar race (top right, under the HUD): rival (sky blue) vs player, ms margin after each target. */
 export function drawDuel(ctx: Ctx, w: number, h: number, v: DuelView): void {
-  const u = unit(w, h), pw = 360 * u, x = w - pw - 16 * u, y = 118 * u, bw = pw - 24 * u;
-  panel(ctx, x, y, pw, 112 * u, u, SKY);
-  const live = v.elapsedMs !== null, pMs = live ? v.elapsedMs! : v.last?.player ?? null, rMs = live ? Math.min(v.elapsedMs!, v.rivalMs) : v.last?.rival ?? 0;
-  text(ctx, `${v.name} p${v.level}`, x + 12 * u, y + 18 * u, 18 * u, SKY, 'left', 800, 0, pw * 0.6);
-  text(ctx, `${v.wins} - ${v.losses}`, x + pw - 12 * u, y + 18 * u, 22 * u, C.gold, 'right', 900);
-  const bar = (by: number, ms: number, col: string, label: string) => {
-    ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fillRect(x + 12 * u, by, bw, 12 * u);
-    ctx.fillStyle = col; ctx.fillRect(x + 12 * u, by, bw * Math.min(1, ms / DUEL_SCALE_MS), 12 * u);
-    text(ctx, label, x + 12 * u, by + 24 * u, 15 * u, col, 'left', 700);
+  const u=unit(w,h), x=w/2-92*u, bw=166*u;
+  text(ctx,v.name+'  /  P'+v.level,x,18*u,16*u,SKY,'left',800,0,160*u);
+  text(ctx,v.wins+' – '+v.losses,x+226*u,18*u,19*u,C.gold,'right',900,0,65*u);
+  const bar=(y:number,ms:number,color:string,label:string)=>{
+    text(ctx,label,x,y*u,15*u,color,'left',800);
+    ctx.fillStyle='#253149';ctx.fillRect(x+60*u,(y-4)*u,bw,8*u);
+    ctx.fillStyle=color;ctx.fillRect(x+60*u,(y-4)*u,bw*Math.min(1,ms/DUEL_SCALE_MS),8*u);
   };
-  bar(y + 36 * u, rMs, SKY, `RIVAL ${live ? '' : `${v.last?.rival ?? ''} ms`}`);
-  bar(y + 74 * u, pMs ?? 0, C.cyan, `YOU ${pMs === null ? (v.last ? 'MISS' : '') : live ? '' : `${Math.round(pMs)} ms`}`);
-  if (!live && v.last) {
-    const m = v.last.player === null ? null : Math.round(v.last.rival - v.last.player);
-    text(ctx, m === null ? 'MISS' : m > 0 ? `+${m} ms` : `${m} ms`, x + pw - 12 * u, y + 98 * u, 22 * u, m !== null && m > 0 ? '#39ff88' : C.red, 'right', 900);
-  }
+  const time=v.elapsedMs;
+  bar(46,time===null?v.last?.rival??0:Math.min(time,v.rivalMs),C.pink,'PRO');
+  bar(71,time??v.last?.player??0,C.cyan,'YOU');
 }
 
 export function proLine(pro: ProComparison | null): string {
@@ -289,7 +297,7 @@ export function standing(rank: number) {
   return rank > MAX_PER_DAY ? 'OUTSIDE TOP ' + MAX_PER_DAY : '#' + rank + ' TODAY';
 }
 
-export interface ResultExtra { linked?: boolean; level?: number; verdict?: string; title: string; rankIndex: number; date: string; best: number; games: number; card: CanvasImageSource | null; qr: boolean[][] | null }
+export interface ResultExtra { record?:boolean; ghostTotal?:number; previous?: number; linked?: boolean; level?: number; verdict?: string; title: string; rankIndex: number; date: string; best: number; games: number; card: CanvasImageSource | null; qr: boolean[][] | null }
 
 export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunResult, rank: number | null, pro: ProComparison | null, secondsLeft: number, x?: ResultExtra): void {
   const u = unit(w, h);
@@ -305,11 +313,14 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
     label(`Next player in ${secondsLeft}s`, .57, 34, C.cyan);
     return;
   }
-  label(run.callsign, .068, 32, C.white, 600);
+  ctx.fillStyle='#03071995';ctx.fillRect(0,0,w,h);
+  if(rank<=3) award(ctx,center-193*u,h*.306,u*.76,rank,t);
+  if(x?.record)fireworks(ctx,w,h,t);
+  label(x?.record?'NEW DAILY RECORD   /   '+run.callsign:run.callsign,.068,32,x?.record?C.gold:C.white,590);
   text(ctx, shown.toLocaleString('en-US'), center, h*.184, 116*u, C.gold, 'center', 900, 20*u, 550*u);
-  label(standing(rank), .302, 48, rank === 1 ? C.gold : C.cyan, 550, 900);
+  label(standing(rank), .302, 48, rank === 1 ? C.gold : C.cyan, rank<=3?234:550, 900);
   if (x) {
-    label(`RANK: ${x.title.toUpperCase()}`, .371, 25, C.white, 550);
+    label(`SKILL TIER  /  ${x.title.toUpperCase()}`, .371, 25, C.white, 550);
     const target = targetMs();
     const margin = target && pro ? challengeResult(run.medianReactionMs, target) : null;
     if (target && margin) {
@@ -351,11 +362,15 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
     text(ctx,p.score.toLocaleString('en-US')+' pts',cx,py+60*u,38*u,C.white,'center',900);
     text(ctx,Math.round(p.accuracy*100)+(p.id==='track'?'% on target':'% accuracy'),cx,py+91*u,17*u,C.cyan,'center',600);
   });
-  if (x?.verdict) label('FLICK   /   '+x.verdict.split(' | ')[0],.628,31,C.gold);
+  const ghost=x?.ghostTotal;
+  const outcome=ghost===undefined?'':run.total===ghost?'TIED WITH #1':run.total>ghost?'BEAT #1 BY '+(run.total-ghost):'#1 LED BY '+(ghost-run.total);
+  const flick=x?.verdict?'FLICK   /   '+x.verdict.split(' | ')[0]:'';
+  label([flick,outcome].filter(Boolean).join('     •     '),.619,26,C.gold);
+  if(run.phases.length) label(coaching(run),.672,23,C.white,1120,700);
   if (pro) {
-    label(proLine(pro),.69,28,C.cyan);
-    label(proDetail(pro),.742,18,C.white,1040,600);
-  } else label('No benchmark available',.71,23);
+    label(proLine(pro),.721,23,C.cyan);
+    label(proDetail(pro),.761,16,C.white,1040,600);
+  } else label('No benchmark available',.738,21);
   if (x?.level) {
     const box = rematchBox(w,h), wait = Math.ceil((RESULT_SKIP_MS-t)/1000);
     const tier = x.level === 50 ? 'HARD' : 'ELITE';
@@ -363,20 +378,53 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
     ctx.fillRect(box.x,box.y,box.width,box.height);
     text(ctx, wait>0 ? `REMATCH IN ${wait}s` : `REMATCH   /   ${tier}`,center,box.y+box.height/2,28*u,wait>0 ? C.white : C.bg,'center',900);
   }
-  label(`Next player in ${secondsLeft}s`,.932,21,C.white);
+  const change=x?.previous===undefined?null:run.total-x.previous;
+  const delta=change===null?'':(change>0?'+':'')+change.toLocaleString('en-US')+' PTS VS LAST RUN    /    ';
+  label(delta+`Next player in ${secondsLeft}s`,.932,21,C.white);
+
 }
 
 /** Second-screen board. highlightAt = `at` of the newest score; flash 0..1 animates it. */
-export function drawBoard(ctx: Ctx, w: number, h: number, t: number, top: LeaderboardEntry[], highlightAt: number | null, flash: number): void {
+export function drawBoard(ctx: Ctx, w: number, h: number, t: number, top: LeaderboardEntry[], highlightAt: number | null, flash: number, live: Feed|null=null): void {
   const u = unit(w, h);
   background(ctx, w, h, t);
+  if(live){
+    ctx.save();ctx.translate(w/2,h/2);ctx.scale(u,u);
+    const title=(str:string,x:number,y:number,size:number,color:string,max=535)=>{
+      text(ctx,str,x,y,size,color,'center',900,0,max);
+    };
+    const lead=top[0], racing=live.ghost!==undefined, gap=(live.ghost??lead?.total??0)-live.score;
+    title('SKYLINE REFLEX',-315,-290,38,C.white);
+    title('LIVE   /   '+PHASES[PHASE_IDS[live.stage]].name,300,-290,35,C.cyan);
+    panel(ctx,-592,-226,584,475,1,C.pink);
+    title('CURRENT SCORE',-300,-163,27,C.white);
+    title(live.score.toLocaleString('en-US'),-300,-61,116,C.gold);
+    title(live.combo+' HIT COMBO',-300,35,33,C.cyan);
+    title(live.seconds+'s LEFT',-300,155,57,C.white);
+    panel(ctx,20,-226,571,475,1);
+    title(racing?"TODAY’S #1":lead?"TODAY’S LEADER":"FIRST RUN",305,-163,27,C.white);
+    title(racing?live.name!:lead?lead.callsign:"SET THE PACE",305,-94,40,C.cyan);
+    title(racing?live.ghost!.toLocaleString('en-US'):lead?lead.total.toLocaleString('en-US'):(targetMs()??'–')+' ms',305,-9,80,C.white);
+    title(racing?'AT THE SAME MOMENT':lead?'POINTS':'PRO RETURN-FIRE MEDIAN',305,60,24,C.gold);
+    const msg=!lead&&!racing?'WHO’S NEXT?':gap>0?gap.toLocaleString('en-US')+' PTS TO TIE':gap===0?'LEVEL ON POINTS':(-gap).toLocaleString('en-US')+' PTS AHEAD';
+    title(msg,305,163,39,C.gold);
+    for(let i=0;i<3;i++){
+      ctx.fillStyle=i<=live.stage?C.cyan:'#42526e';
+      ctx.fillRect(-592+i*398,289,384,7);
+    }
+    ctx.restore();footer(ctx,w,h,u);return;
+  }
   text(ctx, "TODAY'S TOP 10", w / 2, 64 * u, 64 * u, C.cyan, 'center', 900, 20 * u);
   text(ctx, 'SKYLINE REFLEX · play at the booth', w / 2, 116 * u, 24 * u, C.dim, 'center', 600);
   const pw = Math.min(w * 0.92, 1100 * u), px = (w - pw) / 2, py = 146 * u, ph = h - py - 44 * u;
   panel(ctx, px, py, pw, ph, u);
   const list = top.slice(0, 10);
   if (list.length) rows(ctx, list, px, py + 8 * u, pw, (ph - 16 * u) / 10, 36 * u, highlightAt, flash);
-  else text(ctx, 'No scores yet today', w / 2, py + ph / 2, 44 * u, C.dim, 'center', 700);
+  else {
+    text(ctx,'SET THE FIRST SCORE',w/2,py+ph*.28,55*u,C.white,'center',900);
+    text(ctx,targetMs()?'BEAT '+targetMs()+' ms':'SKYLINE REFLEX',w/2,py+ph*.51,92*u,C.cyan,'center',900,14*u);
+    text(ctx,'ONE MOUSE    /    THREE DRILLS    /    ~70 SEC',w/2,py+ph*.75,30*u,C.gold);
+  }
   footer(ctx, w, h, u);
 }
 
@@ -391,6 +439,16 @@ export function drawCard(ctx: Ctx, d: CardData): void {
   background(ctx, w, h, 0);
   ctx.fillStyle = 'rgba(5,6,15,0.55)'; ctx.fillRect(0, 0, w, h);
   const L = 60, mw = 700;
+  const tone=[C.cyan,C.gold,C.pink,'#a09aff','#74ffbf'][d.callsign.split('').reduce((n,c)=>n+c.charCodeAt(0),0)%5];
+  ctx.strokeStyle=tone;ctx.lineWidth=3;ctx.beginPath();ctx.roundRect(16,16,w-32,h-52,22);ctx.stroke();
+  for(let i=0;i<5;i++){
+    ctx.fillStyle=i%2?tone:'#eeffff';ctx.beginPath();
+    const pos=552+i*28;
+    ctx.moveTo(pos,43);ctx.lineTo(pos+18,43);ctx.lineTo(pos+4,77);ctx.lineTo(pos-14,77);ctx.fill();
+  }
+  ctx.fillStyle='#050d21';ctx.beginPath();ctx.roundRect(772,46,396,522,24);ctx.fill();
+  text(ctx,'PLAYER EDITION   /   '+d.callsign.slice(-2),970,82,24,tone,'center',850);
+  text(ctx,'SKYLINE  •  '+d.date,970,536,19,C.dim,'center',800);
   text(ctx, 'SKYLINE REFLEX', L, 62, 40, C.cyan, 'left', 900, 12, mw);
   text(ctx, d.callsign, L, 140, 58, C.white, 'left', 800, 0, mw);
   text(ctx, d.total.toLocaleString('en-US'), L, 262, 150, C.gold, 'left', 900, 24, mw);
@@ -413,8 +471,8 @@ export function drawCard(ctx: Ctx, d: CardData): void {
     text(ctx,'BEAT',0,-66,32,C.white,'center',800);
     text(ctx,target+' ms',0,0,66,color,'center',900,14,282);
     text(ctx,margin || 'TRY AGAIN',0,68,31,C.white,'center',800,0,258);
-    text(ctx,'PRO RETURN-FIRE MEDIAN',0,223,21,C.cyan,'center',800);
-    text(ctx,'SHARED SCORE  /  UNVERIFIED',0,266,17,C.dim,'center',700);
+    text(ctx,'PRO RETURN-FIRE MEDIAN',0,194,21,C.cyan,'center',800);
+    text(ctx,'SHARED SCORE  /  UNVERIFIED',0,218,17,C.dim,'center',700);
     ctx.restore();
   }
   text(ctx, NOTICE, w / 2, h - 18, 17, C.dim, 'center', 600, 0, w * 0.96);

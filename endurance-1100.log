@@ -1,4 +1,4 @@
-{"label":"start","games":22,"heapMB":1.03,"nodes":60,"listeners":10,"fps":60.2,"lsBytes":1960,"lsEntries":22,"t":"2026-12-20T02:53:27.581Z"}
-{"label":"half","games":583,"heapMB":1.56,"nodes":60,"listeners":10,"fps":60.1,"lsBytes":16974,"lsEntries":200,"t":"2026-12-20T02:54:46.746Z"}
-{"label":"end","games":1130,"heapMB":1.57,"nodes":60,"listeners":10,"fps":60.2,"lsBytes":16963,"lsEntries":200,"t":"2026-12-20T02:56:03.942Z"}
+{"label":"start","games":22,"heapMB":1.1,"nodes":61,"listeners":10,"fps":60.3,"lsBytes":3344,"lsEntries":22,"t":"2026-12-21T19:40:02.526Z"}
+{"label":"half","games":582,"heapMB":1.7,"nodes":61,"listeners":10,"fps":60.3,"lsBytes":18343,"lsEntries":200,"t":"2026-12-21T19:41:21.527Z"}
+{"label":"end","games":1130,"heapMB":1.72,"nodes":61,"listeners":10,"fps":60.3,"lsBytes":18350,"lsEntries":200,"t":"2026-12-21T19:42:38.795Z"}
 wall_s=159 errors=0

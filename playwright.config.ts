@@ -12,8 +12,8 @@ export default defineConfig({
     launchOptions: { args: ['--enable-precise-memory-info', '--autoplay-policy=no-user-gesture-required'] },
   },
   webServer: {
-    command: 'npx vite preview --port 4199 --strictPort',
-    url: 'http://localhost:4199/',
+    command: 'npx vite preview --port 4381 --strictPort',
+    url: 'http://localhost:4381/',
     reuseExistingServer: false,
   },
 });

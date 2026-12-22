@@ -1,3 +1,5 @@
+import {showdown,isMirror,type Mirror} from './showdown';
+import { crowdChannel, validFeed, type Feed } from './spectator';
 // Booth hardening + hidden operator hotkeys + the second-screen board (#board).
 import { clearToday, onLeaderboardChange, topToday } from './leaderboard';
 import { drawBoard } from './screens';
@@ -5,12 +7,20 @@ import { drawBoard } from './screens';
 export function isBoardView(): boolean { return location.hash === '#board'; }
 
 /** Full-screen live TOP 10 for a second monitor. Updates via BroadcastChannel/storage event, plus a 2 s poll fallback. */
-export function startBoard(canvas: HTMLCanvasElement): void {
+export function startBoard(canvas: HTMLCanvasElement, test=false): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   // The drawing buffer uses physical pixels, but the layout must stay in CSS pixels.
   canvas.style.width = '100vw';
   canvas.style.height = '100vh';
+  let mirror:Mirror|null=null;
+  let live:Feed|null=null, received=-Infinity;
+  const channel=crowdChannel(test);
+  if(channel) channel.onmessage=({data})=>{
+    mirror=isMirror(data)?data:null;
+    live=validFeed(data)?data:null;
+    received=performance.now();
+  };
   let top = topToday(10);
   let sig = JSON.stringify(top);
   let newestAt: number | null = top.length ? Math.max(...top.map((e) => e.at)) : null;
@@ -35,7 +45,8 @@ export function startBoard(canvas: HTMLCanvasElement): void {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     const age = (t - changedAt) / 1000;
     const flash = age < 8 ? (0.5 + 0.5 * Math.sin(age * 8)) * (1 - age / 8) : 0;
-    drawBoard(ctx, w, h, t, top, newestAt, flash);
+    if(mirror && t-received<1500)showdown(ctx,w,h,t,mirror,true);
+    else drawBoard(ctx, w, h, t, top, newestAt, flash, t-received<1500?live:null);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

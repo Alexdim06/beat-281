@@ -11,10 +11,22 @@ The first diff replaced two existing cases. We wrote a narrower request. Keep ev
 | Evidence | What we checked |
 |---|---|
 | [Initial request](docs/jetbrains/junie-1-prompt.webp) and [first run](docs/jetbrains/junie-1-result-10-tests.png) | Ten cases before and ten after |
-| [Revised request](docs/jetbrains/junie-2-prompt.webp) and [second run](docs/jetbrains/junie-2-result-14-tests.png) | Four additional cases, fourteen total |
+| [Second run after the narrower request](docs/jetbrains/junie-2-result-14-tests.png) | Four additional cases, fourteen total |
 | [WebStorm terminal](docs/jetbrains/webstorm-terminal-tests-tsc.png) | The project suite and type check at that stage |
 | [Air label change](docs/jetbrains/air-task2-grid-label.webp) and [test run](docs/jetbrains/air-task2-tests-48.webp) | More precise data attribution with the benchmark numbers unchanged |
 | [Air documentation review](docs/jetbrains/air-task3-readme.webp) | The documented test count had fallen behind the suite |
+
+## The race that looked right and was not
+
+Later we let players race today's #1, moment by moment. All 95 unit tests passed and the screen looked good. Then we read the saved score samples from one automated round. In the first seven seconds of scoring the "live" score fell nine times, once by 750 points in a quarter of a second. It was a running average: one fast hit showed 3,000 of 3,000, and everything after that could only pull it down.
+
+We wrote a test that plays a whole round and checks three things: the first hit is not worth full marks, the score never drops sharply while every target is hit, and it ends on the final total. In WebStorm it failed with a 109-point drop, because a target that had only just appeared already counted as a miss. The fix is in [`state.ts`](app/game/state.ts) and [`phases.ts`](app/game/phases.ts). Final scores follow the same formula as before.
+
+| In WebStorm | |
+|---|---|
+| ![One failing test: expected 109 to be less than 60](docs/jetbrains/webstorm-live-score-red.jpg) | ![All 96 tests pass after the fix](docs/jetbrains/webstorm-live-score-green.jpg) |
+
+The lesson matches the first one. A green suite tells you what you asked. Look at the data the player sees. The shared run configurations are in [`.idea/runConfigurations`](.idea/runConfigurations).
 
 ## Why a booth operator cares
 
@@ -22,7 +34,7 @@ The new cap test helped distinguish two questions. How many scores can the board
 
 Our review now starts with an observable outcome and a list of files the agent must leave unchanged. We compare counts, read the diff and run the whole suite. We did not measure hours saved.
 
-**Current build** · 85 Vitest tests, 12 Python tests, 24 Playwright scenarios. Earlier screenshots and QA milestones below retain their original counts. AI coding agents worked on the initial game and independent QA. A second agent implemented the later rematch, sharing, booth reporting and additional verification.
+**Current build** · 96 Vitest tests, 12 Python tests, 28 Playwright scenarios. Earlier screenshots and QA milestones below retain their original counts. AI coding agents worked on the game, tests and independent QA.
 
 ## The setup
 

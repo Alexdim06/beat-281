@@ -1,0 +1,4 @@
+{"label":"start","games":22,"heapMB":1.1,"nodes":61,"listeners":10,"fps":60.1,"lsBytes":3317,"lsEntries":22,"t":"2026-12-22T09:29:48.618Z"}
+{"label":"half","games":584,"heapMB":1.77,"nodes":61,"listeners":10,"fps":60.2,"lsBytes":18308,"lsEntries":200,"t":"2026-12-22T09:31:07.931Z"}
+{"label":"end","games":1132,"heapMB":1.76,"nodes":61,"listeners":10,"fps":60.2,"lsBytes":18349,"lsEntries":200,"t":"2026-12-22T09:32:25.226Z"}
+1 passed

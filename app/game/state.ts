@@ -1,7 +1,7 @@
 // Booth state machine: attract -> countdown -> play (3 phases) -> result -> attract. Pure: `now` is passed in.
 import type { PhaseResult, RunResult } from '../contracts';
 import { makeCallsign } from './callsign';
-import { createPhase, isOver, phaseResult, phaseScore, pointerDownPhase, PHASE_IDS, PHASE_MS, updatePhase, type Phase } from './phases';
+import { createPhase, isOver, phaseResult, phaseScore, pointerDownPhase, PHASE_IDS, PHASE_MS, ramp, updatePhase, type Phase } from './phases';
 import { mulberry32, type Rng } from './rng';
 import { medianReactionMs, totalScore } from './scoring';
 
@@ -98,11 +98,14 @@ export function pointerDown(g: Game, x: number, y: number, now: number): void {
 export function pointerMove(g: Game, x: number, y: number, now?: number): void { g.px = x; g.py = y; if (now !== undefined) g.lastInputAt = now; }
 export function pointerUp(g: Game): void { g.down = false; }
 
-/** Live score for the HUD (no allocations). */
-export function liveScore(g: Game): number {
+/**
+ * Live score for the HUD (no allocations). phaseScore is an average, so on its own it reads 3,000 after one hit and then
+ * falls. Weighting it by the time played makes it build up, and it still lands exactly on the final phase score.
+ */
+export function liveScore(g: Game, now: number): number {
   let s = 0;
   for (const r of g.results) s += r.score;
-  return g.phase ? s + phaseScore(g.phase) : s;
+  return g.phase ? s + Math.round(phaseScore(g.phase) * ramp(g.phase, now)) : s;
 }
 
 export const phaseTimeLeft = (g: Game, now: number) => (g.phase && !g.intro ? Math.max(0, PHASE_MS - (now - g.phase.startAt)) : PHASE_MS);

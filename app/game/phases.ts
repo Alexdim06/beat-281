@@ -31,7 +31,7 @@ export function createPhase(id: PhaseId, seed: number, now: number): Phase {
     rng() * 6.28, rng() * 6.28, rng() * 6.28, rng() * 6.28];
   return {
     id, rng, startAt: now, lastAt: now, nextSpawnAt: now + 400,
-    t: { x: FIELD_W / 2, y: FIELD_H / 2, r: 60, go: true, alive: id === 'track', spawnAt: now, expireAt: Infinity },
+    t: { x: FIELD_W / 2, y: FIELD_H / 2, r: 72, go: true, alive: id === 'track', spawnAt: now, expireAt: Infinity },
     spawned: 0, hits: 0, shots: 0, speedSum: 0, reactions: [],
     nogoSpawned: 0, falseShots: 0, onMs: 0, totalMs: 0, path, early: 0,
   };
@@ -51,7 +51,7 @@ function trackPos(p: Phase, now: number) {
 
 function spawn(p: Phase, now: number) {
   const rmp = ramp(p, now), t = p.t, flick = p.id === 'flick';
-  const r = flick ? 62 - 24 * rmp : 56 - 14 * rmp;
+  const r = flick ? 74 - 26 * rmp : 68 - 16 * rmp;
   const life = flick ? 1500 - 500 * rmp : 1100 - 300 * rmp;
   if (now + life > p.startAt + PHASE_MS) return; // no target may outlive the phase
   let x = 0, y = 0;
@@ -104,9 +104,11 @@ export function pointerDownPhase(p: Phase, x: number, y: number, now: number): P
 }
 
 export function phaseScore(p: Phase): number {
-  if (p.id === 'flick') return flickScore(p.spawned, p.hits, p.shots, p.speedSum);
   if (p.id === 'track') return trackScore(p.onMs, p.totalMs);
-  return gonogoScore(p.spawned, p.hits, p.nogoSpawned, p.falseShots, p.speedSum, p.shots - p.hits - p.falseShots);
+  // a target still on screen is not a miss yet; none outlives the phase, so the final score is unaffected
+  const go = p.spawned - (p.t.alive && p.t.go ? 1 : 0), nogo = p.nogoSpawned - (p.t.alive && !p.t.go ? 1 : 0);
+  if (p.id === 'flick') return flickScore(go, p.hits, p.shots, p.speedSum);
+  return gonogoScore(go, p.hits, nogo, p.falseShots, p.speedSum, p.shots - p.hits - p.falseShots);
 }
 
 export function phaseResult(p: Phase): PhaseResult {
