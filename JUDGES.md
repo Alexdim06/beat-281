@@ -6,6 +6,13 @@
 4. After three seconds, click REMATCH for a faster pro, or go back and press 2 for a duel on one keyboard (A and L).
 5. Open the [crowd screen](https://alexdim06.github.io/beat-281/#board) in a second window of the same browser and play again. Beat the top score and the crowd screen announces it.
 
+| Criterion | The short answer |
+| --- | --- |
+| Technology | One HTML file, no runtime dependencies, works offline. The tests run in WebStorm, Junie added seven of them, Air edited the data attribution. [What each tool did](AI_SHOWCASE.md) |
+| Design | Three rounds in 70 seconds, a verdict you can see, a second screen for the crowd, automatic reset for the next visitor |
+| Impact | Local leaderboard, staff counters and CSV export for the booth. Not tried with visitors yet |
+| Idea | The target is measured, not invented: 281 ms is the median over 8,915 exchanges from 2025 professional matches |
+
 | What to check | Where |
 | --- | --- |
 | How WebStorm, Junie and Air were used, including what went wrong | [AI_SHOWCASE.md](AI_SHOWCASE.md) |

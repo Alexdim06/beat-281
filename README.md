@@ -20,7 +20,7 @@
 | --- | --- |
 | Works with the network cable out | TypeScript, Canvas and Web Audio, no runtime dependencies |
 | Local leaderboard, crowd screen, daily CSV export | [1,134 automated rounds in a row, zero recorded errors](endurance-current.txt) |
-| One-click rematch, automatic reset | [149 passing checks](#tests-and-qa) |
+| One-click rematch, automatic reset | [153 passing checks](#tests-and-qa) |
 | Two-player duel on one keyboard | Every room, robot and sound is [made in code](#art-and-sound-made-in-code) |
 
 <details>
@@ -48,9 +48,9 @@
 
 **Feel.** Recoil, muzzle flash, tracers, impact flash, a combo counter up to x3.0 (cosmetic, scoring is unchanged), a rating per hit (ELITE under 200 ms, FAST under 250, GOOD under 350, OK under 500) and a short slow motion on hits under 200 ms.
 
-**Rematch.** The last score appears during the countdown and the next run. The result shows the signed point difference. Only an explicit rematch carries this target forward. A new visitor always starts at p50, where the pro's times come from the middle of the distribution (p30 to p70). After three seconds on the results screen, click REMATCH to face Hard (p25), then Elite (p10). Elite is the limit. A click outside the button returns to the start screen. After ten seconds without a choice the booth resets. Difficulty never carries over to the next visitor.
+**Rematch.** The last score appears during the countdown and the next run. The result shows the signed point difference. Only an explicit rematch carries this target forward. A new visitor always starts at p50, where the pro's times come from the middle of the distribution (p30 to p70). After three seconds on the results screen, click REMATCH to face Hard (around p35), then Elite (around p25). Elite is the limit: the fastest tenth of pro times is under 125 ms, which nobody can see and click. A click outside the button returns to the start screen. After fifteen seconds without a choice the booth resets. Difficulty never carries over to the next visitor.
 
-**Daily challenge and ranks.** The local date seeds the target sequence, so everyone plays the same run that day (`app/game/daily.ts`). Rank titles Bronze, Silver, Gold, Platinum, Skyline come from the average of two tiers: the score's percentile against all stored scores and the pro percentile (`app/stand/ranks.ts`). There are no logins, so the only "streak" is today's best and the number of games played today.
+**Daily challenge and ranks.** The local date seeds the target sequence, so everyone plays the same run that day (`app/game/daily.ts`). Rank titles Bronze, Silver, Gold, Platinum, Skyline come from the average of two tiers: the score's percentile against all stored scores and the pro percentile (`app/stand/ranks.ts`). With fewer than five stored scores only the reaction counts, and the screen says REACTION TIER. There are no logins, so the only "streak" is today's best and the number of games played today.
 
 **Result card.** The result screen shows today's position, points, the gap to the leader and a QR code. The card is a 1200x630 canvas PNG (callsign, score, rank, median ms, pro line, date); `Shift+Alt+S` downloads it. On HTTPS, scanning the QR opens a shareable score card on the same host. Save the PNG or use the system share sheet where supported. The phone needs access to the site. The score is in the URL fragment and is explicitly unverified. It cannot write to the board. On file and HTTP, scanning returns plain score data (`BEAT281|callsign|score|rank|ms|date`) without network access.
 
@@ -65,7 +65,7 @@
 
 **Pro comparison.** After a game the result screen compares your median click time with the distribution of pro return-fire times. Your median and 281 ms also race across the screen five times slower than real time, so the gap is something you see, not just read (`replayRace` in `app/stand/challenge.ts`). The metric is honest about what it is: **return-fire time**, the time from a pro first taking a gun hit from an enemy to that pro's first gun hit back on the same enemy. The data has no "enemy became visible" event, so true visual reaction time cannot be measured; this is the closest reaction-like signal in it. It is a fun proxy, not a lab test: pros answer while already in a fight, a booth player reacts from rest. Samples under 100 ms (already firing) and over 1500 ms (a new engagement) are dropped. The bundled result is n = 8,915 samples from 129 tier-1 series in 2025, median 281 ms. Full definition: [`tools/grid/METRIC.md`](tools/grid/METRIC.md).
 
-**Cloud9's five.** The result screen also shows the 2025 VCT Americas line-up, mitch, neT, OXY, v1c and Xeppaa, each with their own median by the same definition (266 to 301 ms, 124 to 153 exchanges each). Beat one and the name turns gold. The five are listed alphabetically and never ranked: with samples this small their medians are too close to say who is faster. Names appear as plain text, with no logos and no endorsement.
+**Cloud9's five.** The result screen also shows the 2025 VCT Americas line-up, mitch, neT, OXY, v1c and Xeppaa, each with their own median by the same definition (266 to 301 ms, 124 to 153 exchanges each). Beat one and the name turns gold. The five are listed alphabetically and never ranked: with samples this small their medians are too close to say who is faster. These are the players of the 2025 season, not a current roster. Names appear as plain text, with no logos and no endorsement.
 
 ## Art and sound, made in code
 
@@ -121,7 +121,7 @@ All checks ran on the current build. The live-score test replays a whole round a
 
 | Check | Result |
 |---|---|
-| Vitest unit tests | 108/108 |
+| Vitest unit tests | 109/109 |
 | Python `unittest` (tools/grid) | 14/14 |
 | Playwright E2E (HTTP, simulated HTTPS and `file://`) | 30/30 |
 | `tsc --noEmit` | clean |

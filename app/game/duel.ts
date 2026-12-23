@@ -1,7 +1,8 @@
 // Duel (ENTRY and HIT BACK) vs a fictional rival drawn from real pro return-fire quantiles. Pure; own rng stream, never g.rng.
 import { mulberry32, type Rng } from './rng';
 
-export const LEVELS = [50, 25, 10] as const; // rival percentile: lower = faster rival
+// Rival percentile: lower = faster rival. p10 (125 ms) is quicker than anyone can see and click, so the hardest level is p25.
+export const LEVELS = [50, 35, 25] as const;
 export const stepLevel = (level: number, won: boolean): number => (won ? LEVELS[Math.min(LEVELS.length - 1, Math.max(0, LEVELS.indexOf(level as 50)) + 1)] : level);
 
 /** Draw a pro time (ms) from a 101-point quantile table. Without `level`: spread over p10..p90; with it: a +-20 percentile window around `level`, still clamped to p10..p90. */
@@ -13,7 +14,7 @@ export function sampleProMs(q: number[], rng: Rng, level?: number): number {
 
 export interface Rival { name: string; percentile: number }
 /** A simulated pro, never a named player. A rematch brings a faster one. */
-export const rivalFor = (level: number): Rival => ({ name: level >= 50 ? 'PRO' : level >= 25 ? 'FAST PRO' : 'TOP PRO', percentile: level });
+export const rivalFor = (level: number): Rival => ({ name: level >= 50 ? 'PRO' : level >= 35 ? 'FAST PRO' : 'TOP PRO', percentile: level });
 
 export interface Duel {
   rival: Rival; q: number[]; source: string; rng: Rng;

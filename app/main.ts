@@ -16,7 +16,7 @@ import { isMuted, sfx, toggleMute, unlockAudio } from './stand/audio';
 import { isPerfect, nextCombo, tierFor, tierText } from './game/combo';
 import { dailySeed, dateKey } from './game/daily';
 import { encodeQr } from './stand/qr';
-import { rankFor } from './stand/ranks';
+import { MIN_POOL, rankFor } from './stand/ranks';
 import { installKiosk, isBoardView, startBoard } from './stand/kiosk';
 import { addScore, allTotals, memoryOnly, onLeaderboardChange, setLeaderboardNamespace, todayStats, topToday } from './stand/leaderboard';
 import { attractScene, CARD_H, CARD_W, cardPayload, drawAttract, drawCard, drawCombo, drawDuel, drawHud, drawMuted, drawResult, drawStorageWarn, drawTarget, drawTierFlash, PHASES, proLine, type AttractInfo, type CardData, type ResultExtra } from './stand/screens';
@@ -167,7 +167,7 @@ function boot() {
           stats.finish(run.medianReactionMs, duelLevel !== 50);
           try { cd.qr = encodeQr(linked ? shareLink(cd) : cardPayload(cd), 'L'); } catch { /* payload too long: card without QR */ }
           cardCanvas = makeCard(cd); cardName = run.callsign;
-          extra = { record,ghostTotal:race.opponent?.scores.at(-1),previous, linked, level: duel ? duelLevel : undefined, verdict: duel ? duelVerdict(duel) : undefined, title: r.title, rankIndex: r.index, date, ...todayStats(), card: cardCanvas, qr: cd.qr };
+          extra = { record,ghostTotal:race.opponent?.scores.at(-1),previous, linked, level: duel ? duelLevel : undefined, verdict: duel ? duelVerdict(duel) : undefined, title: r.title, rankIndex: r.index, reactionOnly: pool.length < MIN_POOL, date, ...todayStats(), card: cardCanvas, qr: cd.qr };
         }
 
         refreshBoard();
@@ -359,7 +359,7 @@ function boot() {
       drawField(now, dt);
       halo(ctx,w/2,h*.46,m*.177,reduced()?1:1-(now-g.modeAt)%1000/1000,'#2ef2ff');
       bigText(String(Math.max(1, Math.ceil((COUNTDOWN_MS - (now - g.modeAt)) / 1000))), m * 0.215, h * .46);
-      bigText(duelLevel === 50 ? 'GET READY' : duelLevel === 25 ? 'REMATCH  /  HARD' : 'REMATCH  /  ELITE', m * 0.05, h / 2 + m * 0.22, '#7ff6ff');
+      bigText(duelLevel === 50 ? 'GET READY' : duelLevel === 35 ? 'REMATCH  /  HARD' : 'REMATCH  /  ELITE', m * 0.05, h / 2 + m * 0.22, '#7ff6ff');
       if(duel) bigText('PINK SIGHT = A SIMULATED PRO. SHOOT BEFORE IT DOES.', m*.034, h/2+m*.29, '#ff8fbb');
       const since=now-g.modeAt; if(since<380&&!reduced()&&!autoplay){ctx.globalAlpha=.6*(1-since/380)**2;ctx.fillStyle='#ffe9c4';ctx.fillRect(0,0,w,h);ctx.globalAlpha=1} // the robot fires, the round begins
       if(previous!==undefined) bigText('BEAT YOUR SCORE   /   '+previous.toLocaleString('en-US'),m*.035,h/2+m*.35,'#ffd23f');

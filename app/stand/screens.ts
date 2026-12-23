@@ -119,7 +119,8 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
     if(logoImg?.complete && logoImg.naturalWidth) ctx.drawImage(logoImg,64,33,65,65);
     text(ctx,'BEAT 281',146,68,31,C.white,'left',900);
     ctx.fillStyle='#142540';ctx.beginPath();ctx.roundRect(873,40,325,54,10);ctx.fill();
-    text(ctx,'PRESS 2   /   1V1 DUEL',1035,68,23,C.cyan,'center',850);
+    const touch=!!globalThis.matchMedia?.('(pointer: coarse)').matches;
+    text(ctx,(touch?'TAP HERE':'PRESS 2')+'   /   1V1 DUEL',1035,68,23,C.cyan,'center',850);
     ctx.save();
     ctx.transform(1,0,-0.09,1,24,0);
     text(ctx,scene===0?'CAN YOU BEAT':'YOUR TARGET',76,185,69,C.white,'left',900,0,594);
@@ -135,11 +136,13 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
       ctx.save();ctx.beginPath();ctx.roundRect(PLAY.x,PLAY.y,PLAY.w,PLAY.h,12);ctx.clip();
       const sx=PLAY.x-120+(t%2600)/1300*(PLAY.w+240);ctx.fillStyle='#ffffff38';ctx.beginPath();ctx.moveTo(sx,PLAY.y);ctx.lineTo(sx+46,PLAY.y);ctx.lineTo(sx+12,PLAY.y+PLAY.h);ctx.lineTo(sx-34,PLAY.y+PLAY.h);ctx.fill();ctx.restore();
     }
-    text(ctx,'CLICK TO PLAY SOLO',345,565,31,'#09051b','center',900,0,500);
-    text(ctx,'ONE MOUSE    /    3 DRILLS    /    ~70 SEC',78,641,22,C.white,'left',800);
+    text(ctx,touch?'TAP TO PLAY SOLO':'CLICK TO PLAY SOLO',345,565,31,'#09051b','center',900,0,500);
+    text(ctx,(touch?'BEST WITH A MOUSE':'ONE MOUSE')+'    /    3 DRILLS    /    ~70 SEC',78,641,22,C.white,'left',800);
     ctx.fillStyle='#060e21d9';ctx.beginPath();ctx.roundRect(873,102,325,36,8);ctx.fill();
     text(ctx,title.hits?'WARM-UP HITS   '+title.hits:'WARM UP: SHOOT THE DRONE',1035,121,19,title.hits?C.gold:C.white,'center',850,0,305);
-    ctx.restore();footer(ctx,w,h,u);return;
+    ctx.restore();
+    if(touch && h>w) text(ctx,'TURN YOUR PHONE SIDEWAYS',w/2,h/2-460*u,64*u,C.gold,'center',900,0,w*.9);
+    footer(ctx,w,h,u);return;
   }
   if (logoImg?.complete && logoImg.naturalWidth) ctx.drawImage(logoImg, 24 * u, 24 * u, 96 * u, 96 * u);
   text(ctx, 'BEAT 281', w / 2, h * 0.115, 96 * u, C.cyan, 'center', 900, (18 + 18 * pulse) * u, w * 0.9);
@@ -267,7 +270,7 @@ export function standing(rank: number) {
   return rank > MAX_PER_DAY ? 'OUTSIDE TOP ' + MAX_PER_DAY : '#' + rank + ' TODAY';
 }
 
-export interface ResultExtra { record?:boolean; ghostTotal?:number; previous?: number; linked?: boolean; level?: number; verdict?: string; title: string; rankIndex: number; date: string; best: number; games: number; card: CanvasImageSource | null; qr: boolean[][] | null }
+export interface ResultExtra { record?:boolean; ghostTotal?:number; previous?: number; linked?: boolean; level?: number; verdict?: string; title: string; rankIndex: number; /** too few scores today for a percentile */ reactionOnly?: boolean; date: string; best: number; games: number; card: CanvasImageSource | null; qr: boolean[][] | null }
 
 export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunResult, rank: number | null, pro: ProComparison | null, secondsLeft: number, x?: ResultExtra): void {
   const u = unit(w, h);
@@ -290,7 +293,7 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
   text(ctx, shown.toLocaleString('en-US'), center, h*.184, 116*u, C.gold, 'center', 900, 20*u, 550*u);
   label(standing(rank), .302, 48, rank === 1 ? C.gold : C.cyan, rank<=3?234:550, 900);
   if (x) {
-    label(`SKILL TIER  /  ${x.title.toUpperCase()}`, .371, 25, C.white, 550);
+    label(`${x.reactionOnly ? 'REACTION' : 'SKILL'} TIER  /  ${x.title.toUpperCase()}`, .371, 25, C.white, 550);
     const target = targetMs();
     const margin = target && pro ? challengeResult(run.medianReactionMs, target) : null;
     if (target && margin) {

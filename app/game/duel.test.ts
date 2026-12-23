@@ -21,11 +21,15 @@ describe('sampleProMs', () => {
 });
 describe('rivalFor / level', () => {
   it('is unnamed and gets faster with the level', () => {
-    expect([50, 25, 10].map(n => rivalFor(n).name)).toEqual(['PRO', 'FAST PRO', 'TOP PRO']); expect(rivalFor(25).percentile).toBe(25);
+    expect([50, 35, 25].map(n => rivalFor(n).name)).toEqual(['PRO', 'FAST PRO', 'TOP PRO']); expect(rivalFor(35).percentile).toBe(35);
   });
-  it('win steps harder, loss keeps, floor at p10', () => {
-    expect(stepLevel(50, true)).toBe(25); expect(stepLevel(25, true)).toBe(10); expect(stepLevel(10, true)).toBe(10);
-    expect(stepLevel(50, false)).toBe(50); expect(stepLevel(10, false)).toBe(10);
+  it('win steps harder, loss keeps, floor at p25', () => {
+    expect(stepLevel(50, true)).toBe(35); expect(stepLevel(35, true)).toBe(25); expect(stepLevel(25, true)).toBe(25);
+    expect(stepLevel(50, false)).toBe(50); expect(stepLevel(25, false)).toBe(25);
+  });
+  it('the hardest rival can still be beaten by a quick human', () => {
+    const r = mulberry32(5), t = Array.from({ length: 1000 }, () => sampleProMs(q, r, stepLevel(35, true)));
+    expect(t.filter(ms => ms > 220).length).toBeGreaterThan(100); // more than one target in ten
   });
 });
 describe('duel', () => {

@@ -100,7 +100,7 @@ for (const [vw, vh] of [[1280, 720], [3840, 2160]] as const) {
     const texts = await drawn(page);
     await page.screenshot({ path: path.join(SCREENS, `result-card-${vw}x${vh}.png`) });
     const seen = await allDrawn(page);
-    const rank = seen.filter(t => /^SKILL TIER  \/  (BRONZE|SILVER|GOLD|PLATINUM|SKYLINE)$/.test(t));
+    const rank = seen.filter(t => /^(SKILL|REACTION) TIER  \/  (BRONZE|SILVER|GOLD|PLATINUM|SKYLINE)$/.test(t));
     const combos = seen.filter(t => /^COMBO \d+$/.test(t));
     const tiers = seen.filter(t => /^(ELITE|FAST|GOOD|OK|SLOW) \d+ ms$/.test(t));
     const bad = seen.filter(t => BRAND.test(t) && t !== NOTICE && !LINEUP.test(t));
@@ -225,7 +225,7 @@ test('voluntary rematch advances the rival; reset gives the next visitor p50', a
   await page.reload();
   await page.clock.pauseAt(new Date(Date.now()+1200));
   await page.mouse.click(640,360);
-  for (const tier of [50,25,10]) {
+  for (const tier of [50,35,25]) {
     expect(await level()).toBe(tier);
     if(tier!==50){
       await page.clock.runFor(450);
@@ -241,12 +241,12 @@ test('voluntary rematch advances the rival; reset gives the next visitor p50', a
     await page.mouse.click(640,607);
     expect(await state(page)).toBe('result');
     await page.clock.runFor(2100);
-    if(tier!==10){
+    if(tier!==25){
       await page.mouse.click(640,607);
       expect(await state(page)).toBe('countdown');
     }
   }
-  await page.clock.runFor(7500);
+  await page.clock.runFor(12500);
   expect(await state(page)).toBe('attract');
   await page.mouse.click(640,360);
   expect(await level()).toBe(50);
