@@ -8,7 +8,7 @@ export const PHASE_MS = 20000;
 export const PHASE_IDS: PhaseId[] = ['flick', 'track', 'hitback'];
 export const INSTRUCTIONS: Record<PhaseId, string> = {
   flick: 'HOSTILES IN THE WINDOWS  -  SHOOT EACH ONE FAST',
-  track: 'HOLD FIRE ON THE DRONE  -  STAY ON IT',
+  track: 'HOLD THE BUTTON  -  KEEP SHOOTING THE DRONE',
   hitback: 'THEY SHOOT FIRST.  SHOOT BACK.  SPARE THE BLUE TEAM',
 };
 

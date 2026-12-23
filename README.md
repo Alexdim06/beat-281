@@ -2,30 +2,37 @@
 
 *Previously named Skyline Reflex. Unofficial entry for Cloud9 × JetBrains Sky’s The Limit 2026, Event Mini Game.*
 
-**[▶ Watch the 2:28 demo on YouTube](https://youtu.be/EIr58l3kzGU)** · **[Play now](https://alexdim06.github.io/beat-281/)** · [Open the second screen](https://alexdim06.github.io/beat-281/#board) · [For judges](JUDGES.md)
+**[▶ Watch the 2:15 film on YouTube](https://youtu.be/EIr58l3kzGU)** · **[Play now](https://alexdim06.github.io/beat-281/)** · [Open the second screen](https://alexdim06.github.io/beat-281/#board) · [For judges](JUDGES.md)
 
-[![Beat 281 — Can you beat 281 ms? Watch the gameplay demo on YouTube](assets/video-cover.png)](https://youtu.be/EIr58l3kzGU)
+[![Beat 281 — Can you beat 281? Watch the film on YouTube](assets/video-cover.png)](https://youtu.be/EIr58l3kzGU)
 
-One mouse, three drills and a rival for the very first visitor: a pink crosshair races you to every Flick target, with its times drawn from professional matches. Play a 70-second round, see where you stand on the daily board and take on a faster opponent with one click.
+**They shoot first. How fast do you hit back?** Beat 281 is a 70-second shooting game for an event booth: one mouse, no login, one offline HTML file. A robot leans out of a window and fires at you. Your answer is timed and raced against the median professional: **281 ms**.
 
-**Why 281 ms?** That’s the median time to hit back across 8,915 exchanges in professional matches. Beat 281 compares your click time with that number for fun. The two tasks measure different skills.
+| Round | What you do | What it feels like |
+| --- | --- | --- |
+| **1. Entry** | Shoot every hostile in fifteen windows | A pink sight, the simulated pro, races you to each one |
+| **2. Drone** | Hold the button and stay on the drone | Smooth aim, until it blows up |
+| **3. Hit Back** | They shoot first. You answer. Spare the blue team | The 281 ms question |
+
+**Why 281 ms?** In GRID match data I measured the time from a pro taking a hit to that pro's first hit back on the same enemy. Across 8,915 exchanges the median is 281 ms. It is a target to have fun with, not a lab test.
 
 | At the booth | Under the hood |
 | --- | --- |
-| One offline HTML file, no login | TypeScript, Canvas and Web Audio |
-| Local leaderboard and daily CSV export | [1,130 automated rounds with zero recorded errors](endurance-1100.log) |
-| One-click rematch and automatic reset | [141 passing checks](#tests-and-qa) |
+| Works with the network cable out | TypeScript, Canvas and Web Audio, no runtime dependencies |
+| Local leaderboard, crowd screen, daily CSV export | [1,122 automated rounds in a row, zero recorded errors](endurance-current.txt) |
+| One-click rematch, automatic reset | [146 passing checks](#tests-and-qa) |
+| Two-player duel on one keyboard | Every room, robot and sound is [made in code](#art-and-sound-made-in-code) |
 
 <details>
-<summary>Preview the gameplay without leaving GitHub</summary>
+<summary>See it move without leaving GitHub</summary>
 
-![Automated game excerpts showing the challenge, drills, daily rank and hard rematch](assets/demo.gif)
+![Short clips from the film: the title screen, the three rounds and the crowd screen](assets/demo.gif)
 
 </details>
 
-## Championship Edition
+## What happens at the booth
 
-**Solo.** Click to start. When a new daily leader finishes a run, the game keeps one local sequence of score samples at 250 ms intervals. No cursor path or keystrokes are stored. The next player can compare their score with the leader at the same point in the run. The separate Flick rival still uses professional return-fire statistics. The live score builds up through each drill and lands on the drill's final score, so the gap to today's #1 means something from the first seconds. The spectator screen receives both scores via BroadcastChannel. An older score without a trace, blocked storage or an invalid trace falls back to the ordinary leaderboard.
+**Solo.** Click to start. When a new daily leader finishes a run, the game keeps one local sequence of score samples at 250 ms intervals. No cursor path or keystrokes are stored. The next player can compare their score with the leader at the same point in the run. The simulated pro in Entry and Hit Back still uses professional return-fire times. The live score builds up through each drill and lands on the drill's final score, so the gap to today's #1 means something from the first seconds. The spectator screen receives both scores via BroadcastChannel. An older score without a trace, blocked storage or an invalid trace falls back to the ordinary leaderboard.
 
 **Face Off.** Press 2 at the title screen, then use A and L on the same keyboard, or the left and right half of a touch screen. Each player taps once to join, then waits for GO. The first valid response wins each heat. Early presses, reactions below 100 ms and responses at or after 1,200 ms do not count. Equal rounded times or two invalid attempts award no point. The match ends at 3 wins or after 5 heats. Press Escape to return. Duels do not affect solo records or operator solo counts.
 
@@ -33,21 +40,15 @@ One mouse, three drills and a rival for the very first visitor: a pink crosshair
 
 ## How it works
 
-**Three phases, about 20 s each:**
+**Scoring.** Each round lasts 20 s and is worth up to 3,000 points, from speed and accuracy. In Hit Back, shooting a blue teammate costs 250 points and a stray shot costs 50. Hits under 100 ms count as anticipation or a script: no points, and not recorded as a reaction (`MIN_REACTION_MS` in `app/game/scoring.ts`).
 
-| Phase | What you do |
-|---|---|
-| FLICK | Click targets as fast as you can |
-| TRACK | Hold the click on a moving target |
-| GO / NO-GO | Shoot cyan, never red |
+**Hit Back.** A hostile appears in one of nine windows near the centre and fires at that same moment. The wait before it is 0.7 to 2 seconds, shortening a little as the round goes on, so the shot has to surprise you. A quarter of the figures are on your team and must be left alone. The time shown on the result is the median of these answers only, because this is the round that asks the same kind of question as the match data (`app/game/phases.ts`, [test](app/game/hitback.test.ts)).
 
-**Scoring.** Each phase is worth up to 3000 points, driven by reaction speed and accuracy; shooting a red decoy costs 250 points. Hits under 100 ms are treated as anticipation or scripted input: they award no points and are not recorded as reactions (`MIN_REACTION_MS` in `app/game/scoring.ts`).
+**The simulated pro.** A pink sight glides to each hostile and gets there after a time drawn from the same professional distribution. The header counts who shot first. It is a fictional opponent: it never takes a target away and never changes your points (`app/stand/rival.ts`).
 
-**Juice and sound.** Combo counter with a x1.0-x3.0 display multiplier (cosmetic, scoring is unchanged), short screen shake, a fixed particle pool, a tier flash per hit (ELITE <200 ms, FAST <250, GOOD <350, OK <500), a rising-pitch combo tick, a distinct chime plus 150 ms visual slow-motion on hits under 200 ms, and a crack sound when a streak of 5+ breaks (`app/game/combo.ts`, `app/stand/audio.ts`, all WebAudio synth).
+**Feel.** Recoil, muzzle flash, tracers, impact flash, a combo counter up to x3.0 (cosmetic, scoring is unchanged), a rating per hit (ELITE under 200 ms, FAST under 250, GOOD under 350, OK under 500) and a short slow motion on hits under 200 ms.
 
-**Beat 281 ms.** Compare your median reaction time with the median time to hit back after taking damage in 8,915 GRID duels. The two tasks differ. This is a game challenge, not a measure of professional skill. The Flick opponent is fictional and samples a new time for each target from the same distribution. You see it on the field as a pink crosshair that reaches the target at exactly that time (`app/stand/rival.ts`). It never takes a target away from you or changes your points.
-
-**Rematch.** The last score appears during the countdown and the next run. The result shows the signed point difference. Only an explicit rematch carries this target forward. A new visitor always starts at p50. After three seconds on the results screen, click REMATCH to face Hard (p25), then Elite (p10). Elite is the limit. A click outside the button returns to the start screen. After ten seconds without a choice the booth resets. Difficulty never carries over to the next visitor.
+**Rematch.** The last score appears during the countdown and the next run. The result shows the signed point difference. Only an explicit rematch carries this target forward. A new visitor always starts at p50, where the pro's times come from the middle of the distribution (p30 to p70). After three seconds on the results screen, click REMATCH to face Hard (p25), then Elite (p10). Elite is the limit. A click outside the button returns to the start screen. After ten seconds without a choice the booth resets. Difficulty never carries over to the next visitor.
 
 **Daily challenge and ranks.** The local date seeds the target sequence, so everyone plays the same run that day (`app/game/daily.ts`). Rank titles Bronze, Silver, Gold, Platinum, Skyline come from the average of two tiers: the score's percentile against all stored scores and the pro percentile (`app/stand/ranks.ts`). There are no logins, so the only "streak" is today's best and the number of games played today.
 
@@ -56,13 +57,17 @@ One mouse, three drills and a rival for the very first visitor: a pink crosshair
 **Operator report.** Press `Shift+Alt+O` between players for a snapshot of completed rounds, completed rematches and rounds under the displayed benchmark. Export CSV or close with Escape. The game clock keeps running. Each completed rematch also counts as a completed round. Counts are for a single booth browser and local calendar day. They exclude untouched rounds, reset with the board and do not measure unique people. Test and autoplay rounds use separate storage. Only the best 200 scores are retained per day. Lower scores show OUTSIDE TOP 200.
 
 
-**Booth mode.** The attract screen rotates every 6 s through the 281 ms challenge, a pro-data fact, today’s top 10 (or the time target on a fresh board) and a target demo. GO is a cyan circle, NO-GO a red diamond with an X, TRACK a hexagon (shape plus colour). `M` or `Shift+Alt+M` mutes (remembered in `localStorage`). A player who pressed at least once and then does nothing for 20 s is returned to the attract screen. Attract and board screens carry an "Unofficial entry" notice.
+**Booth mode.** The attract screen rotates every 6 s through the playable title screen, a pro-data fact and today’s top 10. On the title screen visitors can warm up on the drone before they start. Hostiles and teammates differ in shape and posture as well as colour. `M` or `Shift+Alt+M` mutes (remembered in `localStorage`). A player who pressed at least once and then does nothing for 20 s is returned to the attract screen. Attract and board screens carry an "Unofficial entry" notice.
 
 **Kiosk mode.** Context menu, text selection and drag are blocked, a right click does not start a game, the screen returns to the attract loop by itself, and a hidden operator resets a game in under 100 ms (`Shift+Alt+R`). `Shift+Alt+C` pressed twice within 3 s clears today's board and operator counters, `Shift+Alt+B` opens the board window.
 
 **Second screen.** During a run, a same-origin BroadcastChannel sends temporary score updates to the crowd view at up to 10 Hz. The screen shows time, combo and the gap to the current leader. It returns to the standings on completion or after 1.5 s without updates. Use one game station per browser profile. Open the same page with `#board` in a second window or monitor. It shows the daily top list and updates live through `BroadcastChannel` and the `storage` event (measured 32 ms over http, 29 ms over `file://`). Scores stay in `localStorage` (max 200 per day, 7 days kept).
 
 **Pro comparison.** After a game the result screen compares your median click time with the distribution of pro return-fire times. Your median and 281 ms also race across the screen five times slower than real time, so the gap is something you see, not just read (`replayRace` in `app/stand/challenge.ts`). The metric is honest about what it is: **return-fire time**, the time from a pro first taking a gun hit from an enemy to that pro's first gun hit back on the same enemy. The data has no "enemy became visible" event, so true visual reaction time cannot be measured; this is the closest reaction-like signal in it. It is a fun proxy, not a lab test: pros answer while already in a fight, a booth player reacts from rest. Samples under 100 ms (already firing) and over 1500 ms (a new engagement) are dropped. The bundled result is n = 8,915 samples from 129 tier-1 series in 2025, median 281 ms. Full definition: [`tools/grid/METRIC.md`](tools/grid/METRIC.md).
+
+## Art and sound, made in code
+
+There are no downloaded models, textures or sound files. The building with its fifteen rooms, the robots, the drone, the weapon and the hands are modelled by the Python scripts in [`tools/art`](tools/art) (about 540 lines) and rendered in Blender 5.2, then packed as WebP pictures into the one HTML file. The weapon has 36 pre-rendered angles and the title robot turns its head through 36, so slow mouse movement stays smooth. Every shot, hit and countdown is synthesised while you play by [`app/stand/audio.ts`](app/stand/audio.ts).
 
 ## Architecture
 
@@ -102,7 +107,7 @@ npm test         # Vitest unit tests
 npm run e2e      # Playwright (build first: npx vite build)
 ```
 
-The build is one self-contained `dist/index.html` (about 63 kB, 26 kB gzipped) that also runs from `file://`. Open it with `#board` appended for the second screen. Python tests: `python3 -m unittest discover tools/grid`.
+The build is one self-contained `dist/index.html` (about 2.7 MB, almost all of it pictures) that also runs from `file://`. Open it with `#board` appended for the second screen. Python tests: `python3 -m unittest discover tools/grid`.
 
 ## Stack
 
@@ -114,16 +119,14 @@ All checks ran on the current build. The live-score test replays a whole round a
 
 | Check | Result |
 |---|---|
-| Vitest unit tests | 99/99 |
+| Vitest unit tests | 104/104 |
 | Python `unittest` (tools/grid) | 12/12 |
 | Playwright E2E (HTTP, simulated HTTPS and `file://`) | 30/30 |
 | `tsc --noEmit` | clean |
 | External requests during endurance test | 0 |
 | Operator reset mid-game (earlier build) | 76 ms (http) / 68 ms (file) |
 
-**1,100-round endurance target.** The [test log](endurance-1100.log) records 1,130 consecutive automated rounds in 159 s with zero recorded errors. The simulation kept running during the final three-second frame sample. Headless Chromium ran the autoplay input driver at 500× game time. We forced garbage collection before each sampling window. JS heap measured 1.10, 1.70 and 1.72 MB. Three samples recorded 61 DOM nodes, 10 listeners and 60.3 FPS. The board stayed at 200 entries while the independent daily counter passed 1,100. An accelerated test cannot measure visitor engagement or full-day reliability.
-
-Repeated on the current build: [1,131 rounds, test passed](endurance-current.txt).
+**1,100 rounds in a row.** The [latest log](endurance-current.txt) records 1,122 consecutive automated rounds with zero recorded errors, played by an automated input driver at 500x game time in headless Chromium. JS heap measured 1.31, 1.99 and 2.03 MB at the start, middle and end, with 52 DOM nodes, 10 listeners and 60 FPS in all three samples. An [earlier log](endurance-1100.log) belongs to the previous version of the game. An accelerated test shows that the software holds up. It does not measure visitors or a real eight-hour day.
 
 To repeat after building, run `ENDURANCE_GAMES=1100 ENDURANCE_SPEED=500 npm run e2e -- endurance.spec`. Normal mouse play always runs at 1×.
 
@@ -144,7 +147,7 @@ Without that file the game runs in a neutral mode with no pro comparison.
 
 ## Development notes
 
-Built with WebStorm for the *Cloud9 × JetBrains Sky’s The Limit* hackathon in the **Event Mini Game** category. The [workflow case study](AI_SHOWCASE.md) follows a leaderboard test that passed while four requested cases were still missing.
+Tested and reviewed in WebStorm with Junie and JetBrains Air for *Cloud9 × JetBrains Sky’s The Limit*, **Event Mini Game** category. The full story, including the moment a green test suite hid missing work: [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 ## Author and licence
 

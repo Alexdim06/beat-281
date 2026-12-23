@@ -22,7 +22,7 @@ const FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial
 
 export const PHASES: Record<PhaseId, { name: string; hint: string }> = {
   flick: { name: 'ENTRY', hint: 'Shoot every hostile fast' },
-  track: { name: 'DRONE', hint: 'Hold fire on the drone' },
+  track: { name: 'DRONE', hint: 'Keep shooting the drone' },
   hitback: { name: 'HIT BACK', hint: 'They shoot. You answer.' },
 };
 
