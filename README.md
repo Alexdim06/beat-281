@@ -2,9 +2,9 @@
 
 *Previously named Skyline Reflex. Unofficial entry for Cloud9 × JetBrains Sky’s The Limit 2026, Event Mini Game.*
 
-**[▶ Watch the 2:15 film on YouTube](https://youtu.be/EIr58l3kzGU)** · **[Play now](https://alexdim06.github.io/beat-281/)** · [Open the second screen](https://alexdim06.github.io/beat-281/#board) · [For judges](JUDGES.md)
+**[▶ Play now](https://alexdim06.github.io/beat-281/)** · [Earlier film, before the Hit Back round](https://youtu.be/EIr58l3kzGU) · [Open the second screen](https://alexdim06.github.io/beat-281/#board) · [For judges](JUDGES.md)
 
-[![Beat 281 — Can you beat 281? Watch the film on YouTube](assets/video-cover.png)](https://youtu.be/EIr58l3kzGU)
+[![Beat 281: they shoot first, can you hit back? Play it in the browser](assets/video-cover.png)](https://alexdim06.github.io/beat-281/)
 
 **They shoot first. How fast do you hit back?** Beat 281 is a 70-second shooting game for an event booth: one mouse, no login, one offline HTML file. A robot leans out of a window and fires at you. Your answer is timed and raced against the median professional: **281 ms**.
 
