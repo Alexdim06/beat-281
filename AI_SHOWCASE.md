@@ -97,7 +97,9 @@ On the evening of 23 December I gave Junie the request from above, filled in for
 
 One request was enough. **105 before, 108 after, 25 lines added, none removed**, one file changed. Then I had the date check in `operator.ts` taken out for a moment, to see whether the new tests notice. They did. The check is back, and all 108 pass.
 
-![Junie reports 9 booth tests and 108 in total, one file changed with 25 lines added. Below it the WebStorm runner shows 108 tests passed](docs/jetbrains/closeup-7-junie-108.jpg)
+![Junie reports 9 booth tests and 108 in total, one file changed, 25 lines added and 0 removed](docs/jetbrains/closeup-7-junie-108.jpg)
+
+![The WebStorm test runner: 108 tests passed](docs/jetbrains/closeup-8-webstorm-108.jpg)
 
 In section 1 the same kind of job took two requests and a recount.
 
