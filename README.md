@@ -19,7 +19,7 @@
 | At the booth | Under the hood |
 | --- | --- |
 | Works with the network cable out | TypeScript, Canvas and Web Audio, no runtime dependencies |
-| Local leaderboard, crowd screen, daily CSV export | [1,122 automated rounds in a row, zero recorded errors](endurance-current.txt) |
+| Local leaderboard, crowd screen, daily CSV export | [1,134 automated rounds in a row, zero recorded errors](endurance-current.txt) |
 | One-click rematch, automatic reset | [149 passing checks](#tests-and-qa) |
 | Two-player duel on one keyboard | Every room, robot and sound is [made in code](#art-and-sound-made-in-code) |
 
@@ -128,7 +128,7 @@ All checks ran on the current build. The live-score test replays a whole round a
 | External requests during endurance test | 0 |
 | Operator reset mid-game (earlier build) | 76 ms (http) / 68 ms (file) |
 
-**1,100 rounds in a row.** The [latest log](endurance-current.txt) records 1,122 consecutive automated rounds with zero recorded errors, played by an automated input driver at 500x game time in headless Chromium. JS heap measured 1.31, 1.99 and 2.03 MB at the start, middle and end, with 52 DOM nodes, 10 listeners and 60 FPS in all three samples. An [earlier log](endurance-1100.log) belongs to the previous version of the game. An accelerated test shows that the software holds up. It does not measure visitors or a real eight-hour day.
+**1,100 rounds in a row.** The [latest log](endurance-current.txt) records 1,134 consecutive automated rounds with zero recorded errors, played by an automated input driver at 500x game time in headless Chromium. JS heap measured 1.32, 1.99 and 2.02 MB at the start, middle and end, with 52 DOM nodes, 10 listeners and 60 FPS in all three samples. An [earlier log](endurance-1100.log) belongs to the previous version of the game. An accelerated test shows that the software holds up. It does not measure visitors or a real eight-hour day.
 
 To repeat after building, run `ENDURANCE_GAMES=1100 ENDURANCE_SPEED=500 npm run e2e -- endurance.spec`. Normal mouse play always runs at 1×.
 

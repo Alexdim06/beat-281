@@ -14,6 +14,6 @@
 | Hit Back really surprises you, and is fair | [`phases.ts`](app/game/phases.ts) and its [test](app/game/hitback.test.ts) |
 | Racing today's leader at the same second | [`championship.ts`](app/game/championship.ts) and its [test](app/game/championship.test.ts) |
 | Rooms, robots, drone and weapon are modelled in code | [`tools/art`](tools/art) |
-| It keeps running unattended | [1,122 rounds, latest run](endurance-current.txt) |
+| It keeps running unattended | [1,134 rounds, latest run](endurance-current.txt) |
 
 Not measured: how many real visitors ask for another round. No field trial has taken place yet.

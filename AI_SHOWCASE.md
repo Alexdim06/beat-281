@@ -100,7 +100,7 @@ Open the repository in WebStorm. The run configurations [`All tests` and `Build`
 | `npm test` | 105 tests |
 | `python3 -m unittest discover tools/grid` | 14 tests |
 | `npm run build && npm run e2e` | 30 browser scenarios |
-| Automated rounds in a row | [1,122, zero recorded errors](endurance-current.txt) |
+| Automated rounds in a row | [1,134, zero recorded errors](endurance-current.txt) |
 
 The screenshots above come from earlier builds and keep their original counts: 10, 14, 48, 95 and 96.
 
