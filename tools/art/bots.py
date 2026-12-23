@@ -4,7 +4,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from kit import *
 args = sys.argv[sys.argv.index('--') + 1:]; out, only = args[0], args[1:]
 
-def bot(team, pose, turn=0.):
+def bot(team, pose, legs=False):
     """Waist-up robot. The origin is the centre of the hit circle (radius 1). Faces -y. pose: aim, lean, hit, hands"""
     col = CYAN if team else ORANGE
     paint = mat('paint', (.30, .40, .46) if team else (.36, .085, .016), .38, .15, bump=.06, scale=14, wear=.7, coat=.35)
@@ -54,7 +54,15 @@ def bot(team, pose, turn=0.):
         for p in ((-.16, -.62, -.06), (.2, -1.34, .14)): box(p, (.17, .17, .2), metal, torso, (0, 0, .4), r=.05)
     if pose == 'lean': root.rotation_euler = (0, math.radians(-11), math.radians(-14)); head.rotation_euler = (0, math.radians(8), math.radians(8))
     if pose == 'hit': root.rotation_euler = (math.radians(-24), math.radians(13), math.radians(18)); head.rotation_euler = (math.radians(-20), math.radians(14), 0)
-    if turn: head.rotation_euler = (0, 0, turn)
+    if legs: # the title screen shows the whole machine
+        box((0, .0, -2.12), (.92, .58, .34), paint, root, r=.1, taper=(1.1, 1)); box((0, -.27, -1.98), (1.0, .1, .12), metal, root, r=.03); box((0, -.33, -1.98), (.2, .06, .15), lit, root, r=.02)
+        for s in (-1, 1):
+            hip, knee, foot = Vector((s * .33, 0, -2.25)), Vector((s * .47, -.12, -3.25)), Vector((s * .56, .06, -4.3))
+            ball(hip, .2, metal, root); limb(hip, knee, .15, under, root); cyl(hip.lerp(knee, .22), hip.lerp(knee, .82), .25, paint, root, .2, edge=.05); box(hip.lerp(knee, .5) + Vector((s * .22, -.02, 0)), (.1, .26, .36), metal, root, r=.03)
+            ball(knee, .19, steel, root); box(knee + Vector((0, -.16, .02)), (.27, .14, .3), paint, root, (.15, 0, 0), r=.05); box(knee + Vector((0, -.24, .04)), (.12, .02, .035), soft, root, r=.005)
+            limb(knee, foot, .12, under, root); cyl(knee.lerp(foot, .2), knee.lerp(foot, .85), .21, paint, root, .16, edge=.05); box(knee.lerp(foot, .55) + Vector((0, -.19, 0)), (.16, .06, .5), metal, root, r=.02)
+            box(foot + Vector((s * .02, -.16, -.12)), (.36, .74, .24), metal, root, r=.08, taper=(.8, .62)); box(foot + Vector((s * .02, -.17, -.25)), (.4, .8, .08), under, root, r=.03)
+    bot.head = head
     return col
 
 def light(col):
@@ -65,6 +73,13 @@ for name, team, pose in (('aim', 0, 'aim'), ('lean', 0, 'lean'), ('hit', 0, 'hit
     if only and name not in only: continue
     reset(640, 640, 128); world((.10, .16, .24), .45); light(bot(team, pose))
     camera((0, -13, -.4), (0, 0, -.4), 2 * math.atan(2 / 13)); shoot(f'{out}/bot_{name}.png')
-for i in range(5) if not only or 'hero' in only else (): # close-ups for the title screen: the head turns to follow the visitor's cursor
-    reset(1000, 1000, 160); world((.08, .13, .2), .35); light(bot(0, 'aim', (i - 2) * .27)); area((-3, 1.5, .5), (0, 0, .2), .8, 260, CYAN)
-    camera((-.9, -5.2, .15), (.02, -.1, -.12), .62); shoot(f'{out}/hero{i}.png')
+if not only or 'hero' in only: # title screen: one full-length body, and 36 pictures of just the head so it can follow the cursor smoothly
+    H = 1950; reset(1000, H, 160); world((.08, .13, .2), .35); light(bot(0, 'aim', True)); area((-3, 1.5, .5), (0, 0, .2), .8, 260, CYAN); area((-2.2, -3.4, -2.4), (0, 0, -3.2), 1.4, 170, (.7, .85, 1)); area((2.4, 1.6, -3), (0, 0, -3.2), 1.2, 200, ORANGE)
+    c = camera((-.9, -5.2, .15), (.02, -.1, -.12), .62); c.data.sensor_fit = 'HORIZONTAL'; c.data.angle = .62; c.data.shift_y = -(H - 1000) / 2000
+    parts = [o for o in bpy.data.objects if o.parent == bot.head]
+    for o in parts: o.visible_camera = False # it still throws its shadow on the shoulders
+    shoot(f'{out}/body.png')
+    for o in parts: o.visible_camera = True
+    rd = bpy.context.scene.render; rd.use_border = rd.use_crop_to_border = True # the head's window: x 300-700, y 95-515
+    rd.border_min_x, rd.border_max_x, rd.border_min_y, rd.border_max_y = .3, .7, 1 - 515 / H, 1 - 95 / H
+    for i in [int(x) for x in only[1:]] or range(36): bot.head.rotation_euler = (0, 0, (i / 35 - .5) * 1.08); shoot(f'{out}/head{i:02d}.png')

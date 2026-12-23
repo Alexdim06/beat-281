@@ -7,6 +7,7 @@ import botsUrl from '../art/bots.webp';
 import droneUrl from '../art/drone.webp';
 import gunUrl from '../art/gun.webp';
 import heroUrl from '../art/hero.webp';
+import headsUrl from '../art/heads.webp';
 type Ctx = CanvasRenderingContext2D;
 const TAU = Math.PI * 2;
 export const HOSTILE = '#ff7a2f', TEAM = '#2ef2ff', LOCKED = '#39ff88';
@@ -14,7 +15,7 @@ export const WIN_W = 206, WIN_TOP = 100, SILL = 84; // window opening around its
 const FLOOR = 722; // where the wall meets the street
 
 const load = (src: string) => (typeof Image === 'undefined' ? null : Object.assign(new Image(), { src }));
-const scene = load(sceneUrl), bots = load(botsUrl), drones = load(droneUrl), guns = load(gunUrl), heroPic = load(heroUrl);
+const scene = load(sceneUrl), bots = load(botsUrl), drones = load(droneUrl), guns = load(gunUrl), heroPic = load(heroUrl), heads = load(headsUrl);
 const ready = (i: HTMLImageElement | null): i is HTMLImageElement => !!i && i.complete && i.naturalWidth > 0;
 
 /** Soft round light. Additive, so it brightens the picture the way a lamp does. */
@@ -23,6 +24,19 @@ function glow(c: Ctx, x: number, y: number, r: number, col: string, a: number): 
   const g = c.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, col); g.addColorStop(.35, col + '55'); g.addColorStop(1, col + '00');
   c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha *= Math.min(1, a); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); c.restore();
+}
+
+let pad: HTMLCanvasElement | null = null;
+/** Frame `n` of a sheet with six columns. A fraction is a true blend of the two nearest frames, so slow turns never tick.
+ *  `step` = how far the object moves between frames, in cell pixels; both frames slide towards each other by it. */
+function turned(c: Ctx, sheet: HTMLImageElement, cw: number, ch: number, n: number, x: number, y: number, w: number, h: number, step = 0): void {
+  const i = Math.min(34, Math.floor(n)), f = n - i, one = (j: number) => c.drawImage(sheet, j % 6 * cw, Math.floor(j / 6) * ch, cw, ch, x, y, w, h);
+  if (f < .02) return one(i);
+  if (f > .98) return one(i + 1);
+  pad ??= Object.assign(document.createElement('canvas'), { width: 800, height: 560 });
+  const p = pad.getContext('2d')!; p.clearRect(0, 0, 800, 560); p.globalCompositeOperation = 'lighter';
+  for (const [j, a, dx] of [[i, 1 - f, step * f], [i + 1, f, -step * (1 - f)]]) { p.globalAlpha = a; p.drawImage(sheet, j % 6 * cw, Math.floor(j / 6) * ch, cw, ch, 20 + dx, 0, cw, ch); }
+  c.drawImage(pad, 0, 0, cw + 40, ch, x - 20 * w / cw, y, w * (cw + 40) / cw, h);
 }
 
 // ---------- the place ----------
@@ -104,13 +118,13 @@ export function falling(c: Ctx, x: number, y: number, r: number, team: boolean, 
   glow(c, x, y, r * 2, '#fff0c8', .9 * (1 - q * 3));
 }
 
-/** Title-screen close-up. `turn` -2..2 turns the head from screen left to right; the two nearest of the five frames are blended. */
-export function heroShot(c: Ctx, x: number, y: number, size: number, turn = 0): void {
-  if (!ready(heroPic)) return;
-  const cell = heroPic.naturalHeight, k = Math.max(0, Math.min(4, turn + 2)), i = Math.floor(k), f = k - i;
-  const frame = (n: number) => c.drawImage(heroPic, n * cell, 0, cell, cell, x - size / 2, y - size / 2, size, size);
-  glow(c, x, y - size * .06, size * .62, HOSTILE, .32); frame(i);
-  if (f > .02) { c.save(); c.globalAlpha *= f * f * (3 - 2 * f); frame(i + 1); c.restore(); }
+/** The title-screen robot, full length. `turn` 0..1 turns the head from screen left to right through 36 pictures.
+ *  `size` = its width; it is 1.95 times as tall. The body picture is 1000 px wide and the head window starts at 300, 95 in it. */
+export function heroShot(c: Ctx, x: number, y: number, size: number, turn = .5): void {
+  if (!ready(heroPic) || !ready(heads)) return;
+  const left = x - size / 2, k = size / 1000, n = Math.max(0, Math.min(35, turn * 35));
+  glow(c, x, y + size * .44, size * .62, HOSTILE, .32); c.drawImage(heroPic, left, y, size, size * 1.95);
+  turned(c, heads, 400, 420, n, left + 300 * k, y + 95 * k, 400 * k, 420 * k);
 }
 
 // ---------- drone ----------
@@ -125,7 +139,9 @@ export function drone(c: Ctx, x: number, y: number, r: number, now: number, hot:
   const jx = hot && !reduced() ? Math.sin(now * 1.7) * 2.5 : 0, bob = reduced() ? 0 : Math.sin(now / 190) * 3;
   const col = hot ? LOCKED : HOSTILE, lx = x + jx, ly = y + bob;
   glow(c, x, y, r * 2.4, col, .28);
-  if (ready(drones)) c.drawImage(drones, f * DW, phase * DW, DW, DW, lx - size / 2, ly - size * .56, size, size);
+  if (ready(drones)) { // nine tilts are drawn, the rest between them is a small turn of the picture
+    c.save(); c.translate(lx, ly); c.rotate((Math.max(-4, Math.min(4, bank)) + 4 - f) * .122); c.drawImage(drones, f * DW, phase * DW, DW, DW, -size / 2, -size * .56, size, size); c.restore();
+  }
   glow(c, lx, ly + size * .045, r * .6, col, .7); glow(c, lx, ly + size * .045, r * .14, '#ffffff', .9);
   c.save(); c.strokeStyle = col; c.globalAlpha *= .75; c.lineWidth = 2.5; c.setLineDash(hot ? [] : [14, 10]); c.lineDashOffset = -now / 40;
   c.beginPath(); c.arc(x, y, r, 0, TAU); c.stroke(); c.restore();
@@ -152,13 +168,14 @@ export function boom(c: Ctx, x: number, y: number, age: number): void {
 }
 
 // ---------- the player's weapon ----------
-const GW = 900, GH = 589, GUN_W = 760, GUN_H = GUN_W * GH / GW;
-/** Muzzle position inside each of the nine frames, as a share of the frame (printed by tools/art/props.py -- tips). */
-const TIPS = [[0.209, 0.369],[0.305, 0.36],[0.396, 0.354],[0.486, 0.351],[0.574, 0.35],[0.663, 0.351],[0.754, 0.354],[0.849, 0.36],[0.95, 0.369]];
+const GW = 760, GH = 545, GUN_W = 680, GUN_H = GUN_W * GH / GW, LAST = 35;
+/** Muzzle position in each of the 36 frames, as a share of the frame (printed by tools/art/props.py -- tips). */
+const TIP_X = [0.109, 0.124, 0.139, 0.154, 0.169, 0.183, 0.198, 0.212, 0.226, 0.24, 0.254, 0.268, 0.282, 0.295, 0.309, 0.322, 0.336, 0.349, 0.362, 0.375, 0.388, 0.401, 0.414, 0.427, 0.44, 0.453, 0.466, 0.478, 0.491, 0.504, 0.516, 0.529, 0.542, 0.554, 0.567, 0.58];
+const TIP_Y = [0.248, 0.246, 0.244, 0.243, 0.241, 0.24, 0.239, 0.237, 0.236, 0.235, 0.234, 0.233, 0.231, 0.23, 0.229, 0.229, 0.228, 0.227, 0.226, 0.225, 0.225, 0.224, 0.223, 0.223, 0.222, 0.222, 0.221, 0.221, 0.221, 0.22, 0.22, 0.22, 0.219, 0.219, 0.219, 0.219];
 interface Hole { x: number; y: number; at: number }
 /** Recoil, casings, smoke and bullet holes. A look only: nothing here touches the score. */
 export class Weapon {
-  private shotAt = -1e9; private n = 0; private holes: Hole[] = []; private x = 0; private y = 0; private k = 0;
+  private shotAt = -1e9; private n = 0; private holes: Hole[] = []; private x = 0; private y = 0; private k = LAST / 2; private seen = 0; private ax = 0; private restAt = 0;
   /** `wall` = the round hit concrete, so it leaves a mark. */
   fire(now: number, x: number, y: number, wall: boolean): void {
     this.shotAt = now; this.n++;
@@ -179,15 +196,17 @@ export class Weapon {
   draw(c: Ctx, aimX: number, aimY: number, now: number, floor: number): void {
     const still = reduced(), age = now - this.shotAt, kick = still ? 0 : Math.max(0, 1 - age / 130) ** 2;
     // the arms lag a little behind the eye
-    this.x += (aimX - this.x) * .28; this.y += (aimY - this.y) * .28;
-    const cx = 1070 + (this.x - 800) * .16, want = Math.max(-4, Math.min(4, (this.x - cx) / 165));
-    this.k += (want - this.k) * .5;
-    const f = Math.round(this.k) + 4, bob = still ? 0 : Math.sin(now / 900) * 4;
-    const left = cx - GUN_W * .42 + (this.k - Math.round(this.k)) * 26, top = floor - GUN_H + 26 + (this.y - 350) * .06 + bob + kick * 26;
-    const tip = TIPS[Math.min(f, TIPS.length - 1)], mx = left + tip[0] * GUN_W, my = top + tip[1] * GUN_H;
+    const ease = 1 - Math.exp(-Math.min(100, Math.max(0, now - this.seen)) / 48); this.seen = now;
+    this.x += (aimX - this.x) * ease; this.y += (aimY - this.y) * ease;
+    const cx = 1010 + (this.x - 800) * .16, want = Math.max(0, Math.min(1, .5 + (this.x - 800) / 1500)) * LAST;
+    if (aimX !== this.ax) { this.ax = aimX; this.restAt = now + 140; }
+    this.k += ((now > this.restAt ? Math.round(want) : want) - this.k) * (still ? 1 : ease); // at rest it settles on a sharp frame
+    const i = Math.min(LAST - 1, Math.floor(this.k)), part = this.k - i, step = TIP_X[i + 1] - TIP_X[i];
+    const bob = still ? 0 : Math.sin(now / 900) * 4;
+    const left = cx - GUN_W * .18, top = floor - GUN_H + 76 + (this.y - 350) * .06 + bob + kick * 26, mx = left + (TIP_X[i] + step * part) * GUN_W, my = top + TIP_Y[i] * GUN_H;
     if (ready(guns)) {
       c.save(); c.translate(cx, floor); c.rotate(-kick * .02); c.scale(1 + kick * .035, 1 + kick * .035); c.translate(-cx, -floor);
-      c.drawImage(guns, f % 3 * GW, Math.floor(f / 3) * GH, GW, GH, left, top, GUN_W, GUN_H); c.restore();
+      turned(c, guns, GW, GH, this.k, left, top, GUN_W, GUN_H, step * GW * .6); c.restore();
     }
     if (age < 75) { // muzzle flash, its light on the street, and the tracer
       const q = 1 - age / 75;

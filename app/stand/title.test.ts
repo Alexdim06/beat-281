@@ -12,7 +12,7 @@ describe('title screen', () => {
     expect(hit(5000)).toBe('drone'); expect(hit(5100)).not.toBe('drone'); expect(hit(8000)).toBe('drone'); expect(t.hits).toBe(2);
   });
   it('the robot takes two shots, the third one starts the game', () => {
-    const t = new Title(), poke = () => t.shoot(940, 520, 100);
+    const t = new Title(), poke = () => t.shoot(950, 470, 100);
     expect([poke(), poke(), poke()]).toEqual(['hero', 'hero', null]);
     t.reset(); expect(poke()).toBe('hero');
   });

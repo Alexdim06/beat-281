@@ -136,8 +136,8 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
     }
     text(ctx,'CLICK TO PLAY SOLO',345,565,31,'#09051b','center',900,0,500);
     text(ctx,'ONE MOUSE    /    3 DRILLS    /    ~70 SEC',78,641,22,C.white,'left',800);
-    ctx.fillStyle='#060e21d9';ctx.beginPath();ctx.roundRect(812,618,386,46,10);ctx.fill();
-    text(ctx,title.hits?'WARM-UP HITS   '+title.hits:'WARM UP: SHOOT THE DRONE',1005,642,22,title.hits?C.gold:C.white,'center',850,0,360);
+    ctx.fillStyle='#060e21d9';ctx.beginPath();ctx.roundRect(873,102,325,36,8);ctx.fill();
+    text(ctx,title.hits?'WARM-UP HITS   '+title.hits:'WARM UP: SHOOT THE DRONE',1035,121,19,title.hits?C.gold:C.white,'center',850,0,305);
     ctx.restore();footer(ctx,w,h,u);return;
   }
   if (logoImg?.complete && logoImg.naturalWidth) ctx.drawImage(logoImg, 24 * u, 24 * u, 96 * u, 96 * u);

@@ -3,13 +3,13 @@
 import { reduced } from './arena';
 import { boom, BOOM_MS, drone, heroShot, hitMarker, HOSTILE } from './site';
 type Ctx = CanvasRenderingContext2D;
-const HX = 940, HY = 418, SIZE = 760, DRONE_R = 38, BACK_MS = 2600, HOLD_MS = 8000;
+const HX = 950, HY = 58, SIZE = 560, DRONE_R = 34, BACK_MS = 2600, HOLD_MS = 8000;
 export const PLAY = { x: 78, y: 526, w: 534, h: 76 };
 const LINES = ['IS THAT ALL?', 'LAST WARNING.'];
 
 export class Title {
   x = 640; y = 360; hits = 0;
-  private movedAt = -1e9; private turn = 0; private last = 0; private downAt = -1e9; private dx = 0; private dy = 0; private pokes = 0; private pokeAt = -1e9;
+  private movedAt = -1e9; private turn = .5; private last = 0; private downAt = -1e9; private dx = 0; private dy = 0; private pokes = 0; private pokeAt = -1e9;
 
   move(x: number, y: number, now: number): void { this.x = x; this.y = y; this.movedAt = now; }
   reset(): void { this.hits = this.pokes = 0; this.movedAt = this.downAt = this.pokeAt = -1e9; }
@@ -22,13 +22,13 @@ export class Title {
   /** The drone circles the robot. `depth` < 0 is behind it. */
   droneAt(now: number): { x: number; y: number; r: number; depth: number } {
     const a = reduced() ? .6 : now / 1700, depth = Math.sin(a);
-    return { x: 950 + 262 * Math.cos(a), y: 205 + 34 * depth, r: DRONE_R * (1 + .22 * depth), depth };
+    return { x: 950 + 262 * Math.cos(a), y: 200 + 26 * depth, r: DRONE_R * (1 + .22 * depth), depth };
   }
   /** What a click hit. null = nothing, so the click starts the game. The third shot at the robot starts it too. */
   shoot(x: number, y: number, now: number): 'drone' | 'hero' | null {
     const d = this.droneAt(now);
     if (now - this.downAt > BACK_MS && Math.hypot(x - d.x, y - d.y) < d.r * 1.35) { this.downAt = now; this.dx = d.x; this.dy = d.y; this.hits++; return 'drone'; }
-    const head = Math.hypot((x - 928) / 105, (y - 285) / 100) < 1, body = Math.hypot((x - 940) / 190, (y - 500) / 125) < 1;
+    const head = Math.hypot((x - 948) / 85, (y - 245) / 85) < 1, body = Math.hypot((x - 950) / 160, (y - 450) / 190) < 1;
     if ((head || body) && this.pokes < LINES.length) { this.pokes++; this.pokeAt = now; return 'hero'; }
     return null;
   }
@@ -36,7 +36,7 @@ export class Title {
   draw(c: Ctx, now: number): void {
     const still = reduced(), d = this.droneAt(now), down = now - this.downAt, up = down > BACK_MS, poke = now - this.pokeAt;
     const dt = Math.min(100, now - this.last); this.last = now;
-    const at = this.held(now) ? this.x : up ? d.x : this.dx, want = Math.max(-2, Math.min(2, (at - 928) / 190));
+    const at = this.held(now) ? this.x : up ? d.x : this.dx, want = Math.max(0, Math.min(1, .5 + (at - 948) / 760));
     this.turn += (want - this.turn) * (still ? 1 : 1 - Math.exp(-dt / 130));
     const fly = () => {
       if (!up) return;
@@ -51,8 +51,8 @@ export class Title {
     hitMarker(c, this.x, this.y, Math.min(down, poke), false);
     if (poke < 1500) { // the robot answers
       c.save(); c.globalAlpha = Math.min(1, (1500 - poke) / 300); c.font = '900 27px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillStyle = '#060e21ed'; c.beginPath(); c.roundRect(1002, 118, 236, 54, 12); c.fill(); c.beginPath(); c.moveTo(1030, 170); c.lineTo(1006, 204); c.lineTo(1062, 170); c.fill();
-      c.fillStyle = HOSTILE; c.fillText(LINES[this.pokes - 1] ?? '', 1120, 146); c.restore();
+      c.fillStyle = '#060e21ed'; c.beginPath(); c.roundRect(1034, 200, 214, 50, 12); c.fill(); c.beginPath(); c.moveTo(1040, 222); c.lineTo(1016, 252); c.lineTo(1062, 246); c.fill();
+      c.fillStyle = HOSTILE; c.fillText(LINES[this.pokes - 1] ?? '', 1141, 226, 196); c.restore();
     }
   }
 }

@@ -41,20 +41,16 @@ def drone():
         shoot(f'{out}/drone{i:02d}.png')
 
 def gun(tips=False):
-    """First-person weapon: 9 yaw angles, left to right."""
-    reset(1100, 720, 128); world((.10, .16, .24), .45)
-    rig = empty((.0, 0, 0)); g = empty((0, .35, 0), rig); rifle(g, CYAN, 7)
-    sleeve = mat('sleeve', (.045, .055, .065), .85, bump=.8, scale=26); pad = mat('pad', (.09, .11, .12), .5, .1, bump=.1, scale=40, wear=.5); led = mat('band', CYAN, emit=CYAN, power=2.5)
-    glove(g, (0, -.005, -.07), (.15, 0, 0), 1, 1); limb((.09, -.1, -.13), (.34, -.72, -.5), .075, sleeve, g, .11); box((.2, -.38, -.22), (.12, .26, .035), pad, g, (-.5, .4, -.38), r=.015)
-    glove(g, (0, .66, .1), (0, 0, 0), .4, -1); limb((-.09, .58, .05), (-.52, -.3, -.5), .07, sleeve, g, .11); box((-.27, .25, -.1), (.12, .28, .035), pad, g, (-.5, -.4, .42), r=.015)
-    for a, b in (((.13, -.19, -.18), (.137, -.206, -.19)), ((-.2, .36, -.1), (-.207, .346, -.11))): cyl(a, b, .083, led, g, edge=.002)
-    area((-1.6, .2, 1.8), (0, .8, 0), .8, 34, (.62, .82, 1)); area((1.8, .9, .8), (0, .8, 0), .7, 26, AMBER); area((0, 2.6, 1.2), (0, .8, .1), 1.2, 30, (.5, .8, 1)); area((0, -.6, 1.2), (0, .6, 0), 1, 6)
-    camera((-.13, -.62, .68), (-.13, 1.5, .1), 1.0)
-    for i in frames or range(9):
-        k = (i - 4) / 4; rig.rotation_euler = (math.radians(7), 0, math.radians(-k * 27)); rig.location = (.06 + .1 * k, 0, -.05)
+    """First-person weapon with both hands on it: 36 yaw angles, left to right. Seen from the left of the stock, so grip, hands and sight all show."""
+    reset(1200, 860, 128); world((.10, .16, .24), .5)
+    rig = empty(); g = empty((0, .35, 0), rig); rifle(g, CYAN, 7, view=True); hands(g)
+    area((-1.8, -.6, 1.5), (0, .7, 0), .8, 46, (.72, .87, 1)); area((1.6, .9, 1.0), (0, .8, 0), .7, 30, AMBER); area((.2, 2.8, 1.2), (0, .8, .1), 1.2, 34, (.5, .8, 1)); area((-.6, -1.3, .4), (0, .4, 0), .9, 7, (.8, .9, 1))
+    camera((-.42, -.98, .62), (-.02, .85, -.02), .98)
+    for i in frames or range(36):
+        k = i / 17.5 - 1; rig.rotation_euler = (math.radians(5), math.radians(-7), math.radians(7 - k * 19)); rig.location = (.08 * k, 0, 0)
         if tips:
             from bpy_extras.object_utils import world_to_camera_view as view
             bpy.context.view_layer.update(); q = view(bpy.context.scene, bpy.context.scene.camera, g.matrix_world @ Vector((0, 1.4, .14))); print('TIP', [round(q.x, 3), round(1 - q.y, 3)])
-        else: shoot(f'{out}/gun{i}.png')
+        else: shoot(f'{out}/gun{i:02d}.png')
 
 {'drone': drone, 'gun': gun, 'tips': lambda: gun(True)}[what]()

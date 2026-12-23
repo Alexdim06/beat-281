@@ -125,8 +125,9 @@ def camera(at, look, fov=None, ortho=None):
 def shoot(path):
     bpy.context.scene.render.filepath = path; bpy.ops.render.render(write_still=True)
 
-def rifle(par, accent=CYAN, glow=6):
-    """An invented carbine. Muzzle points to +y, up is +z, grip at the origin. About 1.5 units long."""
+def rifle(par, accent=CYAN, glow=6, view=False):
+    """An invented carbine. Muzzle points to +y, up is +z, grip at the origin. About 1.5 units long.
+    `view` = the player's own copy: hands instead of a foregrip, and the stock folded away so it never hides them."""
     body = mat('gun', (.035, .04, .047), .42, .55, bump=.12, scale=40, wear=.5); poly = mat('poly', (.018, .02, .023), .62, 0, bump=.25, scale=90)
     steel = mat('steel', (.16, .17, .18), .28, 1, bump=.08, scale=60); tan = mat('panel', (.16, .19, .2), .5, .2, bump=.1, scale=50, wear=.5)
     light = mat('accent' + str(accent), accent, .3, emit=accent, power=glow)
@@ -147,21 +148,40 @@ def rifle(par, accent=CYAN, glow=6):
     plate([(-.035, 0), (.05, 0), (.02, -.27), (-.075, -.25)], .075, poly, par, (0, 0, .06), (0, 0, math.pi / 2), .022)       # grip
     plate([(-.05, .02), (.055, .02), (.09, -.2), (.12, -.38), (.01, -.4), (-.02, -.2)], .062, tan, par, (0, .27, .06), (0, 0, math.pi / 2), .014)  # magazine
     ring((0, .12, .045), .055, .009, body, par, (0, math.pi / 2, 0))
-    box((0, -.34, .13), (.05, .32, .06), body, par, r=.016)                       # stock
-    plate([(-.62, -.13), (-.54, -.15), (-.3, .0), (-.3, .1), (-.62, .1)], .075, poly, par, (0, 0, .12), (0, 0, math.pi / 2), .022)
-    box((0, .16, .262), (.058, .15, .034), body, par, r=.01); box((.036, .16, .268), (.02, .05, .03), steel, par, r=.006)   # open ring sight
-    ring((0, .17, .326), .047, .0085, body, par, (math.pi / 2, 0, 0)); ring((0, .19, .326), .047, .006, body, par, (math.pi / 2, 0, 0))
-    cyl((0, .179, .326), (0, .181, .326), .045, mat('lens', (.05, .3, .36), .05, alpha=.16, coat=1), par, edge=0)
-    ball((0, .178, .326), .0045, mat('dot', ORANGE, emit=ORANGE, power=25), par)
-    cyl((0, .7, .08), (0, .7, -.08), .028, poly, par, .024)                       # foregrip
+    box((0, -.34, .13) if not view else (0, -.2, .12), (.05, .32, .06) if not view else (.085, .05, .11), body, par, r=.016)                       # stock
+    if not view: plate([(-.62, -.13), (-.54, -.15), (-.3, .0), (-.3, .1), (-.62, .1)], .075, poly, par, (0, 0, .12), (0, 0, math.pi / 2), .022)
+    # holographic sight: a hood around a glass pane, its reticle on the line of the barrel
+    box((0, .14, .258), (.075, .2, .03), body, par, r=.008); box((0, .14, .285), (.1, .17, .034), tan, par, r=.01)
+    for q in (-1, 1): box((q * .06, .17, .345), (.014, .1, .11), body, par, r=.005); box((q * .072, .13, .285), (.02, .04, .022), steel, par, r=.005)
+    box((0, .17, .403), (.134, .1, .014), body, par, r=.005); box((0, .185, .346), (.108, .006, .1), mat('lens', (.05, .3, .36), .05, alpha=.14, coat=1), par, r=0)
+    red = mat('dot', (1, .1, .02), emit=(1, .1, .02), power=22); ring((0, .18, .346), .03, .0028, red, par, (math.pi / 2, 0, 0)); ball((0, .18, .346), .0052, red, par)
+    for x, z in ((.037, 0), (-.037, 0), (0, .037), (0, -.037)): box((x, .18, .346 + z), (.012 if x else .004, .003, .004 if x else .012), red, par, r=0)
+    if not view: cyl((0, .7, .08), (0, .7, -.08), .028, poly, par, .024)                       # foregrip
     return light
 
-def glove(par, at, rot, curl=.5, side=1, cloth=(.03, .035, .042), accent=CYAN):
-    """A gloved hand closed around something along its local y axis."""
-    h = empty(at, par); h.rotation_euler = rot
-    g = mat('glove' + str(cloth), cloth, .75, 0, bump=.5, scale=70); hard = mat('knuckle' + str(cloth), tuple(c * 2.6 for c in cloth), .42, .1, bump=.1, scale=40, wear=.4)
-    box((side * .052, 0, -.01), (.06, .16, .15), g, h, r=.03); box((side * .086, 0, .02), (.02, .135, .085), hard, h, r=.012)
+def hands(par, accent=CYAN):
+    """Both gloved hands on the rifle: the right one around the grip, the left one under the handguard, thumb over the side."""
+    g = mat('glovecloth', (.13, .15, .165), .8, 0, bump=.45, scale=60); hard = mat('gloveplate', (.42, .16, .04), .4, .15, bump=.08, scale=40, wear=.6); palm = mat('glovepalm', (.03, .034, .04), .85, 0, bump=.5, scale=80)
+    sleeve = mat('sleeve', (.05, .066, .08), .85, 0, bump=.7, scale=24); led = mat('band', accent, emit=accent, power=3)
+    def finger(pts, r, plates=True):
+        for i, (a, b) in enumerate(zip(pts, pts[1:])):
+            limb(a, b, r * (1 - .06 * i), g, par, r * (.94 - .06 * i))
+        if plates: a, b = Vector(pts[-2]), Vector(pts[-1]); m = a.lerp(b, .45); box(m + Vector((-.6 * r if m.x < 0 else .6 * r, 0, .25 * r)), (r * 1.1, (b - a).length * .55, r * 1.25), hard, par, r=.008)
+    def arm(wrist, elbow, r):
+        w, e = Vector(wrist), Vector(elbow); limb(w, e, r, sleeve, par, r * 1.5); cyl(w.lerp(e, .06), w.lerp(e, .14), r * 1.2, palm, par, r * 1.24, edge=.012); cyl(w.lerp(e, .15), w.lerp(e, .165), r * 1.25, led, par, edge=.002)
+        for k in (.32, .46): cyl(w.lerp(e, k), w.lerp(e, k + .02), r * (1.12 + k * .55), palm, par, edge=.004)
+    # right hand
+    box((.062, -.03, -.045), (.066, .16, .185), g, par, (.2, 0, 0), r=.03); box((.098, -.03, -.03), (.02, .12, .12), hard, par, (.2, 0, 0), r=.01)
+    ball((.02, -.085, .0), (.055, .05, .075), g, par)
+    for i in range(3):
+        z = -.018 - i * .056; y = .012 + z * .2; finger([(.066, y + .02, z), (.05, y + .083, z), (-.04, y + .088, z - .004), (-.066, y + .012, z - .01)], .0275)
+    finger([(.07, .03, .035), (.072, .11, .045), (.03, .135, .035)], .0235, False)
+    finger([(.02, -.085, .045), (-.05, -.055, .06), (-.074, .045, .048)], .0275)
+    arm((.06, -.13, -.075), (.36, -1.25, -.62), .068)
+    # left hand
+    box((-.09, .56, .065), (.07, .22, .16), g, par, (0, .3, 0), r=.034); box((-.127, .56, .085), (.022, .13, .09), hard, par, (0, .3, 0), r=.01)
     for i in range(4):
-        y = -.06 + i * .04; a, b, c = (side * .06, y, -.075), (side * .0, y, -.105 - .01 * curl), (-side * .056, y, -.07 + .03 * curl)
-        limb(a, b, .021, g, h); limb(b, c, .019, g, h); box((side * .035, y, -.108), (.036, .032, .016), hard, h, r=.007)
-    limb((side * .05, .05, .06), (-side * .02, .1, .085), .022, g, h); return h
+        y = .485 + i * .054; finger([(-.07, y, .015), (-.02, y + .006, -.002), (.055, y + .008, .03), (.078, y + .006, .11)], .028)
+        ball((-.088, y, .012), (.03, .027, .026), hard, par)
+    finger([(-.1, .47, .11), (-.092, .56, .17), (-.066, .66, .19)], .031)
+    arm((-.11, .43, .02), (-.66, -.62, -.56), .068)
