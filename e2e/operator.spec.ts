@@ -26,7 +26,7 @@ test('daily operator snapshot exports completed rounds, resets and keeps autopla
 
 test('shared card downloads at 1200x630 and never supplies a score to the game', async ({page}) => {
   await page.setViewportSize({width:390,height:844});
-  const base = 'https://booth.example/skyline-reflex/';
+  const base = 'https://booth.example/beat-281/';
   await page.route(base+'**',r=>r.fulfill({ path:'dist/index.html',contentType:'text/html' }));
   await page.goto(base+'#score=SUN-FOX-42.8320.Gold.240.2026-12-20');
   await expect(page.getByText('Shared score · Unverified')).toBeVisible();

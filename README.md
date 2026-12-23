@@ -1,8 +1,8 @@
 # Beat 281
 
-*Previously named Skyline Reflex. The repository address and the current video still use the old name.*
+*Previously named Skyline Reflex. Unofficial entry for Cloud9 × JetBrains Sky’s The Limit 2026, Event Mini Game.*
 
-**[▶ Watch the 2:28 demo on YouTube](https://youtu.be/EIr58l3kzGU)** · **[Play now](https://alexdim06.github.io/skyline-reflex/)** · [Open the second screen](https://alexdim06.github.io/skyline-reflex/#board) · [For judges](JUDGES.md)
+**[▶ Watch the 2:28 demo on YouTube](https://youtu.be/EIr58l3kzGU)** · **[Play now](https://alexdim06.github.io/beat-281/)** · [Open the second screen](https://alexdim06.github.io/beat-281/#board) · [For judges](JUDGES.md)
 
 [![Beat 281 — Can you beat 281 ms? Watch the gameplay demo on YouTube](assets/video-cover.png)](https://youtu.be/EIr58l3kzGU)
 

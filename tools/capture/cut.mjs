@@ -42,7 +42,7 @@ const cards = {
   p3: problem(3, 'UNFAIR SCORE', 'Scores nobody trusts are scores nobody chases.', 'c'),
   metric: page(`<h2 class="p">RETURN-FIRE TIME</h2><div class="card"><h1 class="c" style="font-size:230px">281 ms</h1><h2>median pro</h2></div><p style="font-size:44px">n = 8,915 tier-one matches</p><p><i>a fun benchmark, not a lab test</i></p>`),
   slate: page(`<div class="card" style="border-color:#ffc400;box-shadow:0 0 50px #ffc40055"><h2 style="color:#ffc400">PLACEHOLDER: NOT REAL FOOTAGE</h2><h1 style="font-size:84px;margin:30px 0">RECORD YOUR WEBSTORM / JUNIE / AIR FOOTAGE HERE</h1><h2>(20 s)</h2></div><p>Replace this slot using video/EDIT-NOTES.md</p>`),
-  end: page(`<img src="${logo}" style="width:200px"><h1 class="c" style="font-size:90px">github.com/Alexdim06/skyline-reflex</h1><h2>Demo: <span class="p">alexdim06.github.io/skyline-reflex</span></h2><h2>Open source - MIT</h2><p style="max-width:1400px;font-size:30px">Unofficial entry for the Cloud9 x JetBrains hackathon. Not endorsed by Cloud9, JetBrains or Riot Games.</p>`),
+  end: page(`<img src="${logo}" style="width:200px"><h1 class="c" style="font-size:90px">github.com/Alexdim06/beat-281</h1><h2>Demo: <span class="p">alexdim06.github.io/beat-281</span></h2><h2>Open source - MIT</h2><p style="max-width:1400px;font-size:30px">Unofficial entry for the Cloud9 x JetBrains hackathon. Not endorsed by Cloud9, JetBrains or Riot Games.</p>`),
 };
 const browser = await chromium.launch();
 const pg = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
