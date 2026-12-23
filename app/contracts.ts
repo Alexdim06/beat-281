@@ -1,5 +1,5 @@
 // Shared types between game (Dev A), stand/UI (Dev C) and data (Dev B). Change only by agreement (PM).
-export type PhaseId = 'flick' | 'track' | 'gonogo';
+export type PhaseId = 'flick' | 'track' | 'hitback';
 
 export interface PhaseResult {
   id: PhaseId;

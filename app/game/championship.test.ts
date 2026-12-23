@@ -47,8 +47,8 @@ describe('ghost integrity',()=>{
    }
  });
  it('offers feedback on the lowest scoring drill',()=>{
-   const phases=[{id:'flick',score:2500},{id:'track',score:1500},{id:'gonogo',score:2000}];
-   expect(coaching({phases} as RunResult)).toContain('TRACK');
+   const phases=[{id:'flick',score:2500},{id:'track',score:1500},{id:'hitback',score:2000}];
+   expect(coaching({phases} as RunResult)).toContain('DRONE');
  });
 });
 

@@ -1,16 +1,20 @@
 // Pure phase simulation in a virtual 1600x900 field. Time always comes in as `now` (ms).
 import type { PhaseId, PhaseResult } from '../contracts';
 import { mulberry32, range, type Rng } from './rng';
-import { flickScore, gonogoScore, MIN_REACTION_MS, reactionSpeed, trackScore } from './scoring';
+import { flickScore, hitbackScore, MIN_REACTION_MS, reactionSpeed, trackScore } from './scoring';
 
 export const FIELD_W = 1600, FIELD_H = 900;
 export const PHASE_MS = 20000;
-export const PHASE_IDS: PhaseId[] = ['flick', 'track', 'gonogo'];
+export const PHASE_IDS: PhaseId[] = ['flick', 'track', 'hitback'];
 export const INSTRUCTIONS: Record<PhaseId, string> = {
-  flick: 'CLICK EACH TARGET AS FAST AS YOU CAN',
-  track: 'HOLD THE BUTTON AND STAY ON THE TARGET',
-  gonogo: 'SHOOT CYAN  -  NEVER SHOOT RED',
+  flick: 'HOSTILES IN THE WINDOWS  -  SHOOT EACH ONE FAST',
+  track: 'HOLD FIRE ON THE DRONE  -  STAY ON IT',
+  hitback: 'WAIT.  WHEN THEY SHOOT YOU, SHOOT BACK.  SPARE THE BLUE TEAM',
 };
+
+/** Window centres on the building, 5 x 3. HIT BACK uses the nine in the middle, so every answer starts close to the centre. */
+export const WINDOWS = [150, 400, 650].flatMap(y => [160, 480, 800, 1120, 1440].map(x => ({ x, y })));
+const INNER = WINDOWS.filter(p => Math.abs(p.x - FIELD_W / 2) < 400);
 
 export interface Target { x: number; y: number; r: number; go: boolean; alive: boolean; spawnAt: number; expireAt: number }
 
@@ -23,14 +27,14 @@ export interface Phase {
   early: number; // on-target clicks faster than MIN_REACTION_MS
 }
 
-export type PhaseEvent = 'hit' | 'miss' | null;
+export type PhaseEvent = 'hit' | 'miss' | 'ambush' | null; // ambush = HIT BACK: a hostile just shot the player
 
 export function createPhase(id: PhaseId, seed: number, now: number): Phase {
   const rng = mulberry32(seed);
   const path = [range(rng, 0.35, 0.55), range(rng, 0.8, 1.1), range(rng, 0.4, 0.6), range(rng, 0.9, 1.3),
     rng() * 6.28, rng() * 6.28, rng() * 6.28, rng() * 6.28];
   return {
-    id, rng, startAt: now, lastAt: now, nextSpawnAt: now + 400,
+    id, rng, startAt: now, lastAt: now, nextSpawnAt: now + (id === 'hitback' ? range(rng, 900, 2000) : 400),
     t: { x: FIELD_W / 2, y: FIELD_H / 2, r: 72, go: true, alive: id === 'track', spawnAt: now, expireAt: Infinity },
     spawned: 0, hits: 0, shots: 0, speedSum: 0, reactions: [],
     nogoSpawned: 0, falseShots: 0, onMs: 0, totalMs: 0, path, early: 0,
@@ -56,15 +60,17 @@ function spawn(p: Phase, now: number) {
   if (now + life > p.startAt + PHASE_MS) return; // no target may outlive the phase
   let x = 0, y = 0;
   for (let i = 0; i < 6; i++) { // keep new targets away from the previous spot
-    x = range(p.rng, r + 60, FIELD_W - r - 60); y = range(p.rng, r + 60, FIELD_H - r - 60);
+    const spots = flick ? WINDOWS : INNER;
+    ({ x, y } = spots[Math.floor(p.rng() * spots.length)]);
     if (Math.hypot(x - t.x, y - t.y) > 280) break;
   }
   t.x = x; t.y = y; t.r = r; t.alive = true; t.spawnAt = now; t.expireAt = now + life;
-  t.go = flick || p.rng() >= 0.3;
+  t.go = flick || p.rng() >= 0.25;
   if (t.go) p.spawned++; else p.nogoSpawned++;
 }
 
-const gap = (p: Phase, now: number) => range(p.rng, 250, 700) - 150 * ramp(p, now);
+// HIT BACK waits long and unevenly: the shot must surprise you
+const gap = (p: Phase, now: number) => (p.id === 'hitback' ? range(p.rng, 700, 2000) : range(p.rng, 250, 700)) - 150 * ramp(p, now);
 
 export function updatePhase(p: Phase, now: number, down: boolean, px: number, py: number): PhaseEvent {
   const end = Math.min(now, p.startAt + PHASE_MS);
@@ -85,7 +91,10 @@ export function updatePhase(p: Phase, now: number, down: boolean, px: number, py
     p.nextSpawnAt = now + gap(p, now);
     if (t.go) ev = 'miss';
   }
-  if (!t.alive && now >= p.nextSpawnAt) { spawn(p, now); if (!t.alive) p.nextSpawnAt = Infinity; }
+  if (!t.alive && now >= p.nextSpawnAt) {
+    spawn(p, now);
+    if (!t.alive) p.nextSpawnAt = Infinity; else if (t.go && p.id === 'hitback') ev = 'ambush';
+  }
   return ev;
 }
 
@@ -108,7 +117,7 @@ export function phaseScore(p: Phase): number {
   // a target still on screen is not a miss yet; none outlives the phase, so the final score is unaffected
   const go = p.spawned - (p.t.alive && p.t.go ? 1 : 0), nogo = p.nogoSpawned - (p.t.alive && !p.t.go ? 1 : 0);
   if (p.id === 'flick') return flickScore(go, p.hits, p.shots, p.speedSum);
-  return gonogoScore(go, p.hits, nogo, p.falseShots, p.speedSum, p.shots - p.hits - p.falseShots);
+  return hitbackScore(go, p.hits, nogo, p.falseShots, p.speedSum, p.shots - p.hits - p.falseShots);
 }
 
 export function phaseResult(p: Phase): PhaseResult {

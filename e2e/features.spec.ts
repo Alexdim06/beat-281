@@ -16,7 +16,7 @@ test('attract rotates every 6 s and carries the unofficial notice', async ({ pag
   await hookText(page);
   const w = watch(page, base);
   await page.goto(base + '?test');
-  const cards = ["CAN YOU BEAT", 'PRO DATA', 'YOUR TARGET', 'SHOOT THE CIRCLE'];
+  const cards = ["CAN YOU BEAT", 'PRO DATA', 'YOUR TARGET', 'SHOOT THE HOSTILE'];
   const t0 = Date.now(), changes: { card: string; at: number }[] = [];
   let last = '';
   while (Date.now() - t0 < 25_000) {
@@ -170,7 +170,7 @@ test('idle reset: one press then 20 s without input returns to attract, nothing 
   expect(w.errors).toEqual([]);
 });
 
-test('shapes: GO circle, NO-GO diamond and TRACK hexagon are drawn on the live field', async ({ page }) => {
+test('shapes: hostile, teammate and drone are drawn on the live field', async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.goto(base + '?test');

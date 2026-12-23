@@ -42,9 +42,9 @@ export class Race {
 export function coaching(run:RunResult){
   const weak=run.phases.reduce((a,b)=>a.score<=b.score?a:b);
   if(weak.score===3000)return 'Perfect run! Try the faster rival.';
-  if(weak.id==='track')return 'TRACK   /   Hold the button and follow the centre of the hexagon.';
-  if(weak.id==='gonogo')return 'GO / NO-GO   /   Wait for the circle. Let every diamond pass.';
-  return weak.accuracy<.85?'FLICK   /   Aim first. Extra clicks cost points.':'FLICK   /   Return to centre between targets to shorten the next move.';
+  if(weak.id==='track')return 'DRONE   /   Hold the button and follow the lens in the middle.';
+  if(weak.id==='hitback')return 'HIT BACK   /   Rest your aim on the middle window. Hold fire until they shoot.';
+  return weak.accuracy<.85?'ENTRY   /   Aim first. Extra shots cost points.':'ENTRY   /   Return to centre between windows to shorten the next move.';
 }
 
 type Side = 0|1;

@@ -1,4 +1,4 @@
-// Flick-phase duel vs a fictional rival drawn from real pro return-fire quantiles. Pure; own rng stream, never g.rng.
+// Duel (ENTRY and HIT BACK) vs a fictional rival drawn from real pro return-fire quantiles. Pure; own rng stream, never g.rng.
 import { dailySeed } from './daily';
 import { mulberry32, type Rng } from './rng';
 

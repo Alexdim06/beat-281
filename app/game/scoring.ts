@@ -21,8 +21,8 @@ export function trackScore(onMs: number, totalMs: number): number {
 
 export const FALSE_SHOT_PENALTY = 250, STRAY_SHOT_PENALTY = 50;
 
-/** strays = shots that hit neither a cyan nor a red target (incl. too-early clicks). */
-export function gonogoScore(goSpawned: number, goHits: number, nogoSpawned: number, falseShots: number, speedSum: number, strays = 0): number {
+/** strays = shots that hit neither a hostile nor a teammate (incl. too-early clicks). */
+export function hitbackScore(goSpawned: number, goHits: number, nogoSpawned: number, falseShots: number, speedSum: number, strays = 0): number {
   if (!goSpawned || !goHits) return 0;
   const hitRate = goHits / goSpawned, meanSpeed = speedSum / goHits;
   const rejectRate = nogoSpawned ? clamp01((nogoSpawned - falseShots) / nogoSpawned) : 1;
@@ -38,8 +38,9 @@ export function median(xs: number[]): number {
   return Math.round(s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2);
 }
 
+/** HIT BACK only: shot at -> first hit back is the same kind of moment the pro data measures. */
 export function medianReactionMs(phases: PhaseResult[]): number {
-  return median(phases.filter(p => p.id !== 'track').flatMap(p => p.reactionsMs));
+  return median(phases.filter(p => p.id === 'hitback').flatMap(p => p.reactionsMs));
 }
 
 export const totalScore = (phases: PhaseResult[]) => phases.reduce((s, p) => s + p.score, 0);

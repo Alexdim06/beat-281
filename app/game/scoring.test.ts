@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { makeCallsign } from './callsign';
 import { mulberry32 } from './rng';
-import { flickScore, gonogoScore, median, medianReactionMs, reactionSpeed, totalScore, trackScore } from './scoring';
+import { flickScore, hitbackScore, median, medianReactionMs, reactionSpeed, totalScore, trackScore } from './scoring';
 
 describe('scoring', () => {
   it('no clicks / all misses score 0', () => {
@@ -10,21 +10,21 @@ describe('scoring', () => {
     expect(flickScore(0, 0, 0, 0)).toBe(0);
     expect(trackScore(0, 20000)).toBe(0);
     expect(trackScore(0, 0)).toBe(0);
-    expect(gonogoScore(15, 0, 6, 0, 0)).toBe(0);
-    expect(gonogoScore(0, 0, 0, 0, 0)).toBe(0);
+    expect(hitbackScore(15, 0, 6, 0, 0)).toBe(0);
+    expect(hitbackScore(0, 0, 0, 0, 0)).toBe(0);
   });
   it('perfect play is ~3000, never above', () => {
     expect(flickScore(20, 20, 20, 20)).toBe(3000);
     expect(trackScore(25000, 20000)).toBe(3000);
-    expect(gonogoScore(15, 15, 6, 0, 15)).toBe(3000);
+    expect(hitbackScore(15, 15, 6, 0, 15)).toBe(3000);
   });
   it('false shots are penalised and clamp at 0', () => {
-    expect(gonogoScore(15, 15, 6, 1, 15)).toBeLessThan(gonogoScore(15, 15, 6, 0, 15));
-    expect(gonogoScore(15, 1, 6, 6, 0)).toBe(0);
+    expect(hitbackScore(15, 15, 6, 1, 15)).toBeLessThan(hitbackScore(15, 15, 6, 0, 15));
+    expect(hitbackScore(15, 1, 6, 6, 0)).toBe(0);
   });
-  it('gonogo off-target clicks cost a small penalty', () => {
-    expect(gonogoScore(15, 15, 6, 0, 15, 2)).toBe(3000 - 2 * 50);
-    expect(gonogoScore(15, 1, 6, 0, 0, 100)).toBe(0);
+  it('hitback off-target clicks cost a small penalty', () => {
+    expect(hitbackScore(15, 15, 6, 0, 15, 2)).toBe(3000 - 2 * 50);
+    expect(hitbackScore(15, 1, 6, 0, 0, 100)).toBe(0);
   });
   it('misses lower flick score', () => {
     expect(flickScore(20, 20, 30, 20)).toBeLessThan(flickScore(20, 20, 20, 20));
@@ -38,13 +38,13 @@ describe('scoring', () => {
     expect(median([300, 100, 200])).toBe(200);
     expect(median([100, 200])).toBe(150);
   });
-  it('medianReactionMs ignores track and is 0 with no reactions', () => {
+  it('medianReactionMs uses HIT BACK only and is 0 with no reactions', () => {
     expect(medianReactionMs([])).toBe(0);
     expect(medianReactionMs([
       { id: 'flick', score: 1, accuracy: 1, reactionsMs: [300] },
       { id: 'track', score: 1, accuracy: 1, reactionsMs: [1] },
-      { id: 'gonogo', score: 1, accuracy: 1, reactionsMs: [400, 500] },
-    ])).toBe(400);
+      { id: 'hitback', score: 1, accuracy: 1, reactionsMs: [400, 500] },
+    ])).toBe(450);
     expect(totalScore([{ id: 'flick', score: 5, accuracy: 0, reactionsMs: [] }, { id: 'track', score: 7, accuracy: 0, reactionsMs: [] }])).toBe(12);
   });
 });

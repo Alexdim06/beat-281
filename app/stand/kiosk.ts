@@ -47,7 +47,7 @@ export function startBoard(canvas: HTMLCanvasElement, test=false): void {
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     const age = (t - changedAt) / 1000;
     const flash = age < 8 ? (0.5 + 0.5 * Math.sin(age * 8)) * (1 - age / 8) : 0;
-    if(fallen && t-fallen.at<COUP_MS)coup(ctx,w,h,t-fallen.at,t,fallen);
+    if(fallen && t-fallen.at<COUP_MS)coup(ctx,w,h,t-fallen.at,fallen);
     else if(mirror && t-received<1500)showdown(ctx,w,h,t,mirror,true);
     else drawBoard(ctx, w, h, t, top, newestAt, flash, t-received<1500?live:null);
     requestAnimationFrame(frame);

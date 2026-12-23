@@ -187,7 +187,7 @@ test('spectator feed shows a run without saving it, then expires when the game c
   const game = await context.newPage();
   await game.goto(TARGETS.http+'?test');
   await game.mouse.click(640,360);
-  await expect.poll(()=>drawn(board),{timeout:8000}).toContain('LIVE   /   FLICK');
+  await expect.poll(()=>drawn(board),{timeout:8000}).toContain('LIVE   /   ENTRY');
   await expect.poll(()=>drawn(board)).toContain('CURRENT SCORE');
   await game.close();
   await expect.poll(()=>drawn(board)).toContain('SET THE FIRST SCORE');

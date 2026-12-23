@@ -6,7 +6,7 @@ import { mulberry32, type Rng } from './rng';
 import { medianReactionMs, totalScore } from './scoring';
 
 export type Mode = 'attract' | 'countdown' | 'play' | 'result';
-export type GameEvent = 'start' | 'phase' | 'hit' | 'miss' | 'end';
+export type GameEvent = 'start' | 'phase' | 'hit' | 'miss' | 'ambush' | 'end';
 export const COUNTDOWN_MS = 3000, INTRO_MS = 1500, RESULT_MS = 10000, RESULT_SKIP_MS = 3000, IDLE_MS = 20000;
 export const SESSION_MS = COUNTDOWN_MS + PHASE_IDS.length * (INTRO_MS + PHASE_MS);
 

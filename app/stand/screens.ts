@@ -2,7 +2,8 @@ import {fireworks} from './showdown';
 import {coaching} from '../game/championship';
 import type { Feed } from './spectator';
 import { PHASE_IDS } from '../game/phases';
-import { city, reduced, award } from './arena';
+import { reduced, award } from './arena';
+import { drone, figure, HOSTILE, site, TEAM } from './site';
 import { MAX_PER_DAY } from './leaderboard';
 // Canvas 2D screens in an original neon-geometric style. System fonts only, no images, no network.
 // Everything scales with u = min(w/1280, h/720), so 1280x720 .. 4K look the same.
@@ -19,9 +20,9 @@ const C = { bg: '#05060f', cyan: '#2ef2ff', pink: '#ff2e88', gold: '#ffd23f', wh
 const FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
 
 export const PHASES: Record<PhaseId, { name: string; hint: string }> = {
-  flick: { name: 'FLICK', hint: 'Click targets fast' },
-  track: { name: 'TRACK', hint: 'Hold click on the moving target' },
-  gonogo: { name: 'GO / NO-GO', hint: 'Shoot cyan. Never red.' },
+  flick: { name: 'ENTRY', hint: 'Shoot every hostile fast' },
+  track: { name: 'DRONE', hint: 'Hold fire on the drone' },
+  hitback: { name: 'HIT BACK', hint: 'They shoot. You answer.' },
 };
 
 type Ctx = CanvasRenderingContext2D;
@@ -41,11 +42,10 @@ function text(ctx: Ctx, s: string, x: number, y: number, px: number, color: stri
   ctx.shadowBlur = 0;
 }
 
-// Deterministic skyline + scrolling perspective grid.
-function background(ctx: Ctx, w: number, h: number, t: number): void {
+function background(ctx: Ctx, w: number, h: number): void {
   ctx.fillStyle = C.bg;
   ctx.fillRect(0,0,w,h);
-  city(ctx,w,h,t);
+  site(ctx,w,h);
   ctx.fillStyle='#0307176b';ctx.fillRect(0,0,w,h);
 }
 
@@ -78,28 +78,9 @@ const footer = (ctx: Ctx, w: number, h: number, u: number) => text(ctx, NOTICE, 
 
 export type TargetKind = 'go' | 'nogo' | 'track';
 const TAU = Math.PI * 2;
-function poly(ctx: Ctx, x: number, y: number, r: number, n: number): void {
-  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (TAU * i) / n; ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * r, y + Math.sin(a) * r); }
-  ctx.closePath();
-}
-
-/** Shape AND colour per type (colourblind-safe): GO = cyan circle, NO-GO = red diamond with an X, TRACK = hexagon. s scales line widths. */
-export function drawTarget(ctx: Ctx, x: number, y: number, r: number, kind: TargetKind, now: number, s = 1, hot = false): void {
-  const col = kind === 'nogo' ? '#ff4d4d' : hot ? '#39ff88' : '#2ef2ff';
-  ctx.save();
-  ctx.shadowColor = col; ctx.shadowBlur = 25 * s; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 5 * s;
-  ctx.beginPath();
-  if (kind === 'go') ctx.arc(x, y, Math.max(0, r), 0, TAU); else poly(ctx, x, y, r, kind === 'nogo' ? 4 : 6);
-  ctx.save();ctx.globalAlpha*=hot?.42:.18;ctx.fill();ctx.restore();ctx.stroke();
-  ctx.shadowBlur = 0; ctx.lineWidth = 2 * s; ctx.beginPath();
-  if (kind === 'nogo') {
-    const d = r * 0.4; ctx.lineWidth = 6 * s;
-    ctx.moveTo(x - d, y - d); ctx.lineTo(x + d, y + d); ctx.moveTo(x + d, y - d); ctx.lineTo(x - d, y + d); ctx.stroke();
-  } else {
-    if (kind === 'go') ctx.arc(x, y, r * 0.55, 0, TAU); else poly(ctx, x, y, r * 0.55, 6);
-    ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, Math.max(0, r * 0.16 + Math.sin(now / 90) * 2 * s), 0, TAU); ctx.fill();
-  }
-  ctx.restore();
+/** `now` animates; `hot` = the player's fire is on the drone. */
+export function drawTarget(ctx: Ctx, x: number, y: number, r: number, kind: TargetKind, now: number, hot = false): void {
+  if (kind === 'track') drone(ctx, x, y, r, now, hot); else figure(ctx, x, y, r, kind === 'nogo', now);
 }
 
 /** Draws a QR matrix with a white quiet zone; `size` is the full square including the zone. */
@@ -118,7 +99,7 @@ const logoImg = typeof Image !== 'undefined' ? Object.assign(new Image(), { src:
 
 export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: LeaderboardEntry[], info?: AttractInfo): void {
   const u = unit(w, h);
-  background(ctx, w, h, t);
+  background(ctx, w, h);
   if(reduced()) t=Math.floor(t/6000)*6000+3000;
   const pulse = 0.5 + 0.5 * Math.sin(t / 400);
   // Dedicated challenge card. Keep the populated scoreboard, data and demo rotations.
@@ -140,8 +121,8 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
     text(ctx,String(goal),78,305,188,C.cyan,'left',900,12,394);
     text(ctx,scene===0?'ms?':'ms',472,335,81,C.gold,'left',900);
     ctx.restore();
-    text(ctx,'Compare your median click time',78,432,27,C.white,'left',650);
-    text(ctx,'with pro return-fire data.',78,468,27,C.white,'left',650);
+    text(ctx,'They shoot first.',78,432,27,C.white,'left',650);
+    text(ctx,'Pro median to hit back: '+goal+' ms. Yours?',78,468,27,C.white,'left',650);
     ctx.fillStyle=C.pink; ctx.beginPath();ctx.roundRect(78,526,534,76,12);ctx.fill();
     text(ctx,'CLICK TO PLAY SOLO',345,565,31,'#09051b','center',900,0,500);
     text(ctx,'ONE MOUSE    /    3 DRILLS    /    ~70 SEC',78,641,22,C.white,'left',800);
@@ -149,21 +130,13 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
     const light=ctx.createRadialGradient(0,0,2,0,0,310);
     light.addColorStop(0,'#085d77');light.addColorStop(0.65,'#042037e6');light.addColorStop(1,'#05122800');
     ctx.fillStyle=light;ctx.fillRect(-316,-316,632,632);
-    const ring=(r:number,color:string,size:number,a=0,len=TAU)=>{
-      ctx.beginPath();ctx.arc(0,0,r,a,a+len);ctx.strokeStyle=color;ctx.lineWidth=size;ctx.stroke();
-    };
-    for(const rad of [62,84,120,168,211,243])ring(rad,'#21536b',2);
-    for(let i=0;i<120;i++){
-      ctx.rotate(TAU/120);ctx.fillStyle=i%5?'#35728b':C.white;
-      ctx.fillRect(-1,-230,2,i%5?7:14);
-    }
-    const turn=t/2100;
-    for(let i=0;i<3;i++)ring(191,C.cyan,6,turn+i*TAU/3,1.66);
-    ring(145,C.pink,8,-turn,2.1);ring(145,C.pink,8,-turn+Math.PI,2.1);
-    ring(84,C.gold,3,turn*2,4.7);
-    for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);ctx.fillStyle=C.white;ctx.fillRect(-2,44,4,91)}
-    ctx.shadowColor=C.gold;ctx.shadowBlur=18;ctx.fillStyle=C.gold;ctx.beginPath();
-    ctx.arc(0,0,22+3*pulse,0,TAU);ctx.fill();
+    ctx.save();ctx.beginPath();ctx.arc(0,0,212,0,TAU);ctx.clip();
+    ctx.fillStyle='#0b1a24';ctx.fillRect(-212,-212,424,424);
+    figure(ctx,0,12,150+2*pulse,false,t);ctx.restore();
+    ctx.strokeStyle='#0a0f15';ctx.lineWidth=26;ctx.beginPath();ctx.arc(0,0,224,0,TAU);ctx.stroke();
+    ctx.strokeStyle=C.cyan;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,212,0,TAU);ctx.stroke();
+    for(let i=0;i<120;i++){ctx.rotate(TAU/120);ctx.fillStyle=i%5?'#35728b':C.white;ctx.fillRect(-1,-234,2,i%5?7:14)}
+    for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);ctx.fillStyle='#ffffffb0';ctx.fillRect(-1.5,168,3,42)}
     ctx.restore();footer(ctx,w,h,u);return;
   }
   if (logoImg?.complete && logoImg.naturalWidth) ctx.drawImage(logoImg, 24 * u, 24 * u, 96 * u, 96 * u);
@@ -184,7 +157,7 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
       rows(ctx, top.slice(5, 10), px + 30 * u + cw, py + 64 * u, cw, rh, 30 * u, null, 0, 5);
     } else if (targetMs() !== null) {
       text(ctx, `BEAT ${targetMs()} ms`, w / 2, mid, 96 * u, C.cyan, 'center', 900, 12 * u, pw * 0.9);
-      text(ctx, 'Your median click time vs. pro return-fire time', w / 2, mid + 89 * u, 33 * u, C.white, 'center', 700, 0, pw * 0.9);
+      text(ctx, 'Your median hit-back time vs. the pros', w / 2, mid + 89 * u, 33 * u, C.white, 'center', 700, 0, pw * 0.9);
     } else text(ctx, 'No scores yet. Be the first.', w / 2, mid + 20 * u, 44 * u, C.dim, 'center', 700, 0, pw * 0.9);
   } else if (idx === 1) {
     text(ctx, 'PRO DATA', w / 2, py + 44 * u, 34 * u, C.gold, 'center', 800);
@@ -193,15 +166,12 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
     text(ctx, 'BEAT THE PROS', w / 2, mid - 40 * u, 110 * u, C.pink, 'center', 900, 24 * u, pw * 0.9);
     text(ctx, facts[2] ?? '3 drills. About 70 seconds.', w / 2, mid + 70 * u, 40 * u, C.white, 'center', 700, 0, pw * 0.92);
   } else {
-    const p = reduced()?0.45:(t % 3000) / 3000, cx = w / 2 - 200 * u, nx = w / 2 + 200 * u;
-    drawTarget(ctx, cx, mid - 10 * u, 80 * u * Math.min(1, p * 6), 'go', t, u);
-    ctx.globalAlpha *= 0.5; ctx.strokeStyle = C.cyan; ctx.lineWidth = 3 * u; ctx.beginPath();
-    ctx.arc(cx, mid - 10 * u, 98 * u, -Math.PI / 2, -Math.PI / 2 + TAU * (1 - p)); ctx.stroke();
-    if (p > 0.8) { ctx.beginPath(); ctx.arc(cx, mid - 10 * u, 80 * u * (1 + (p - 0.8) * 4), 0, TAU); ctx.stroke(); }
-    ctx.globalAlpha = Math.max(0, Math.min(1, q * 8, (1 - q) * 8));
-    drawTarget(ctx, nx, mid - 10 * u, 80 * u, 'nogo', t, u);
-    text(ctx, 'SHOOT THE CIRCLE', cx, mid + 110 * u, 34 * u, C.cyan, 'center', 800, 0, pw * 0.4);
-    text(ctx, 'NEVER THE DIAMOND', nx, mid + 110 * u, 34 * u, '#ff4d4d', 'center', 800, 0, pw * 0.4);
+    const cx = w / 2 - 200 * u, nx = w / 2 + 200 * u;
+    const body = (x: number, kind: TargetKind) => { ctx.save(); ctx.beginPath(); ctx.rect(x - 130 * u, py + 6 * u, 260 * u, mid - py + 74 * u); ctx.clip(); drawTarget(ctx, x, mid - 26 * u, 82 * u, kind, t); ctx.restore(); };
+    body(cx, 'go');
+    body(nx, 'nogo');
+    text(ctx, 'SHOOT THE HOSTILE', cx, mid + 110 * u, 34 * u, HOSTILE, 'center', 800, 0, pw * 0.4);
+    text(ctx, 'SPARE YOUR TEAM', nx, mid + 110 * u, 34 * u, TEAM, 'center', 800, 0, pw * 0.4);
   }
   ctx.globalAlpha = 1;
 
@@ -301,7 +271,7 @@ export interface ResultExtra { record?:boolean; ghostTotal?:number; previous?: n
 
 export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunResult, rank: number | null, pro: ProComparison | null, secondsLeft: number, x?: ResultExtra): void {
   const u = unit(w, h);
-  background(ctx, w, h, t);
+  background(ctx, w, h);
   const k = Math.max(0, Math.min(1, t / 1200));
   const shown = Math.round(run.total * (1 - Math.pow(1 - k, 3)));
 
@@ -371,13 +341,13 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
   });
   const ghost=x?.ghostTotal;
   const outcome=ghost===undefined?'':run.total===ghost?'TIED WITH #1':run.total>ghost?'BEAT #1 BY '+(run.total-ghost):'#1 LED BY '+(ghost-run.total);
-  const flick=x?.verdict?'FLICK   /   '+x.verdict.split(' | ')[0]:'';
+  const flick=x?.verdict?'DUEL   /   '+x.verdict.split(' | ')[0]:'';
   label([flick,outcome].filter(Boolean).join('     •     '),.619,26,C.gold);
   if(run.phases.length) label(coaching(run),.672,23,C.white,1120,700);
   if (pro) {
     label(proLine(pro),.721,23,C.cyan);
     label(proDetail(pro),.761,16,C.white,1040,600);
-  } else label('No benchmark available',.738,21);
+  } else label(run.medianReactionMs ? 'No benchmark available' : 'Hit back at least once in round 3 to compare with the pros',.738,21);
   if (x?.level) {
     const box = rematchBox(w,h), wait = Math.ceil((RESULT_SKIP_MS-t)/1000);
     const tier = x.level === 50 ? 'HARD' : 'ELITE';
@@ -394,7 +364,7 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
 /** Second-screen board. highlightAt = `at` of the newest score; flash 0..1 animates it. */
 export function drawBoard(ctx: Ctx, w: number, h: number, t: number, top: LeaderboardEntry[], highlightAt: number | null, flash: number, live: Feed|null=null): void {
   const u = unit(w, h);
-  background(ctx, w, h, t);
+  background(ctx, w, h);
   if(live){
     ctx.save();ctx.translate(w/2,h/2);ctx.scale(u,u);
     const title=(str:string,x:number,y:number,size:number,color:string,max=535)=>{
@@ -443,7 +413,7 @@ export const cardPayload = (d: CardData) => `BEAT281|${d.callsign}|${d.total}|${
 /** Shareable result card (draw on a CARD_W x CARD_H canvas, export with toBlob). */
 export function drawCard(ctx: Ctx, d: CardData): void {
   const w = CARD_W, h = CARD_H;
-  background(ctx, w, h, 0);
+  background(ctx, w, h);
   ctx.fillStyle = 'rgba(5,6,15,0.55)'; ctx.fillRect(0, 0, w, h);
   const L = 60, mw = 700;
   const tone=[C.cyan,C.gold,C.pink,'#a09aff','#74ffbf'][d.callsign.split('').reduce((n,c)=>n+c.charCodeAt(0),0)%5];
@@ -460,7 +430,7 @@ export function drawCard(ctx: Ctx, d: CardData): void {
   text(ctx, d.callsign, L, 140, 58, C.white, 'left', 800, 0, mw);
   text(ctx, d.total.toLocaleString('en-US'), L, 262, 150, C.gold, 'left', 900, 24, mw);
   text(ctx, d.title.toUpperCase(), L, 380, 64, C.pink, 'left', 900, 16, mw);
-  text(ctx, d.medianMs > 0 ? `Median reaction ${Math.round(d.medianMs)} ms` : 'Median reaction n/a', L, 452, 34, C.white, 'left', 700, 0, mw);
+  text(ctx, d.medianMs > 0 ? `Hits back in ${Math.round(d.medianMs)} ms` : 'No hit-back time', L, 452, 34, C.white, 'left', 700, 0, mw);
   text(ctx, d.proText, L, 504, 28, C.cyan, 'left', 700, 0, mw);
   text(ctx, `DAILY CHALLENGE ${d.date}`, L, 556, 26, C.dim, 'left', 700, 0, mw);
   if (d.qr) { drawQr(ctx, d.qr, 800, 120, 340); text(ctx, 'SCAN FOR THE SCORE', 970, 484, 24, C.white, 'center', 700); }

@@ -21,7 +21,7 @@ const run: RunResult = {
   phases: [
     { id: 'flick', score: 2000, accuracy: 0.9, reactionsMs: [200] },
     { id: 'track', score: 1500, accuracy: 0.7, reactionsMs: [] },
-    { id: 'gonogo', score: 1932, accuracy: 0.8, reactionsMs: [250] },
+    { id: 'hitback', score: 1932, accuracy: 0.8, reactionsMs: [250] },
   ],
 };
 const top = [{ callsign: 'A', total: 9000, medianReactionMs: 200, at: 1 }, { callsign: 'B', total: 100, medianReactionMs: 300, at: 2 }];
@@ -33,7 +33,7 @@ describe('screens', () => {
       expect(() => {
         drawAttract(ctx, w, h, 1234, top);
         drawAttract(ctx, w, h, 0, []);
-        for (const p of ['flick', 'track', 'gonogo'] as const) drawHud(ctx, w, h, p, 1, 4000, 1200);
+        for (const p of ['flick', 'track', 'hitback'] as const) drawHud(ctx, w, h, p, 1, 4000, 1200);
         drawResult(ctx, w, h, 600, run, 3, { percentile: 61.7, n: 48210, metricLabel: 'first-duel reaction', source: 'pro tier-1 matches 2025-26 (GRID)' }, 9.2);
         drawResult(ctx, w, h, 0, { ...run, phases: [] }, null, null, 0);
         for (const t of [0, 6500, 13000, 19000]) drawAttract(ctx, w, h, t, top, { date: '2026-12-19', best: 9000, games: 3, facts: ['a', 'b', 'c', 'd'] });

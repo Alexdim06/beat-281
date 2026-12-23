@@ -86,8 +86,10 @@ export const sfx = {
       tone(f/2,f/2,.72,'sine',.085,i*.086);
     });
   },
+  /** The player is shot: a crack, a low thump and a short ring. */
+  ambush() { burst(0.16, 0.5); tone(150, 42, 0.22, 'sine', 0.34); tone(2400, 1900, 0.16, 'triangle', 0.05, 0.02); },
   start() { tone(330, 660, 0.12, 'square', 0.12); tone(660, 1320, 0.18, 'square', 0.1, 0.1); },
-  hit(combo = 1) { const f = comboFreq(combo); tone(f * 2, f * 3, 0.07, 'triangle', 0.18); tone(f, f, 0.05, 'sine', 0.08); },
+  hit(combo = 1) { burst(0.07, 0.24); const f = comboFreq(combo); tone(f * 2, f * 3, 0.07, 'triangle', 0.18); tone(f, f, 0.05, 'sine', 0.08); },
   // distinct from hit(): bright major chord sparkle plus a short noise "air" burst
   perfect() { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 1.01, 0.16, 'sine', 0.13, i * 0.035)); tone(3200, 5200, 0.1, 'triangle', 0.08); },
   crack() { burst(0.08, 0.2); tone(520, 130, 0.18, 'sawtooth', 0.1); }, // combo broken

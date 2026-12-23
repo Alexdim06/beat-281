@@ -1,5 +1,6 @@
 import type {FaceOff} from '../game/championship';
-import {city,halo,reduced} from './arena';
+import {halo,reduced} from './arena';
+import {site} from './site';
 type Ctx=CanvasRenderingContext2D;
 const blue='#33edff',pink='#ff418b',gold='#ffd455',white='#effaff';
 function label(c:Ctx,s:string,x:number,y:number,n:number,tint:string,max=1080){
@@ -17,7 +18,7 @@ export function isMirror(d:unknown):d is Mirror{
     && pair(v.times)&&v.times.every(n=>n===null||Number.isInteger(n)&&n>=-1&&n<=1200);
 }
 export function showdown(c:Ctx,w:number,h:number,t:number,d:Mirror,audience=false){
-  city(c,w,h,t); c.save();c.fillStyle='#04081bbf';c.fillRect(0,0,w,h);
+  site(c,w,h); c.save();c.fillStyle='#04081bbf';c.fillRect(0,0,w,h);
   const u=Math.min(w/1280,h/720);
   c.translate(w/2,h/2);c.scale(u,u);
   const go=d.phase==='go', end=d.phase==='end', ready=d.phase==='ready';
@@ -85,8 +86,8 @@ export function fireworks(c:Ctx,w:number,h:number,t:number){
 export interface Coup{at:number;name:string;score:number;old:string;by:number}
 export const COUP_MS=5200;
 /** The crowd screen when today's leader falls. `t` = ms since the new score arrived. */
-export function coup(c:Ctx,w:number,h:number,t:number,clock:number,d:Coup){
-  city(c,w,h,clock);
+export function coup(c:Ctx,w:number,h:number,t:number,d:Coup){
+  site(c,w,h);
   const still=reduced(), u=Math.min(w/1280,h/720), k=still?1:Math.min(1,t/420), e=1-(1-k)**3;
   c.save();c.fillStyle='#04081ba6';c.fillRect(0,0,w,h);
   c.translate(w/2,h/2);c.scale(u,u);

@@ -41,7 +41,7 @@ describe('state machine', () => {
     expect(g.mode).toBe('result');
     expect(end).toBeGreaterThanOrEqual(SESSION_MS);
     const r = g.run!;
-    expect(r.phases.map(p => p.id)).toEqual(['flick', 'track', 'gonogo']);
+    expect(r.phases.map(p => p.id)).toEqual(['flick', 'track', 'hitback']);
     for (const p of r.phases) expect(p.score).toBeGreaterThan(1500);
     expect(r.medianReactionMs).toBeGreaterThanOrEqual(250);
     expect(r.medianReactionMs).toBeLessThan(300);
@@ -75,11 +75,11 @@ describe('state machine', () => {
     const g = mk();
     pointerDown(g, 0, 0, 0); pointerUp(g);
     run(g, 0, 200000, 'instant'); // clicks on the first 16 ms tick after spawn
-    const [flick, , gonogo] = g.run!.phases;
+    const [flick, , hitback] = g.run!.phases;
     expect(flick.reactionsMs).toEqual([]);
-    expect(gonogo.reactionsMs).toEqual([]);
+    expect(hitback.reactionsMs).toEqual([]);
     expect(flick.score).toBe(0);
-    expect(gonogo.score).toBe(0);
+    expect(hitback.score).toBe(0);
     expect(g.run!.medianReactionMs).toBe(0);
     expect(g.presses).toBeGreaterThan(0);
   });
