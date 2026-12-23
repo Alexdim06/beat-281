@@ -91,18 +91,28 @@ The same habit, looking at what the player sees, caught one more problem during 
 
 These steps were done with other AI coding agents, outside the JetBrains tools.
 
+## Back to Junie, with the rules
+
+On the evening of 23 December I gave Junie the request from above, filled in for the booth counters: three new tests, 105 now, 108 at the end, every old test kept, `operator.ts` untouched. The cases were broken saved data, impossible numbers and yesterday's counts.
+
+One request was enough. **105 before, 108 after, 25 lines added, none removed**, one file changed. Then I had the date check in `operator.ts` taken out for a moment, to see whether the new tests notice. They did. The check is back, and all 108 pass.
+
+![Junie reports 9 booth tests and 108 in total, one file changed with 25 lines added. Below it the WebStorm runner shows 108 tests passed](docs/jetbrains/closeup-7-junie-108.jpg)
+
+In section 1 the same kind of job took two requests and a recount.
+
 ## Check it yourself
 
 Open the repository in WebStorm. The run configurations [`All tests` and `Build`](.idea/runConfigurations) are included.
 
 | Check | Today |
 |---|---|
-| `npm test` | 105 tests |
+| `npm test` | 108 tests |
 | `python3 -m unittest discover tools/grid` | 14 tests |
 | `npm run build && npm run e2e` | 30 browser scenarios |
 | Automated rounds in a row | [1,134, zero recorded errors](endurance-current.txt) |
 
-The screenshots above come from earlier builds and keep their original counts: 10, 14, 48, 95 and 96.
+The older screenshots above keep their original counts: 10, 14, 48, 95 and 96.
 
 ## The honest part
 

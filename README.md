@@ -121,7 +121,7 @@ All checks ran on the current build. The live-score test replays a whole round a
 
 | Check | Result |
 |---|---|
-| Vitest unit tests | 105/105 |
+| Vitest unit tests | 108/108 |
 | Python `unittest` (tools/grid) | 14/14 |
 | Playwright E2E (HTTP, simulated HTTPS and `file://`) | 30/30 |
 | `tsc --noEmit` | clean |

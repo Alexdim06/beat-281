@@ -57,3 +57,28 @@ it('rejects malformed, out-of-range or impossible score links', () => {
     expect(parseScore(s)).toBeNull();
   }
 });
+
+it('starts booth counters at zero when saved JSON is malformed', () => {
+  localStorage.setItem('skyline:activity', '{');
+  expect(boothStats(false).read()).toMatchObject({runs:0,wins:0,rematches:0});
+});
+
+it('ignores saved booth counters with impossible values', () => {
+  for (const counts of [
+    {runs:1,wins:2,rematches:0},
+    {runs:-1,wins:0,rematches:0},
+    {runs:1,wins:0,rematches:-1},
+    {runs:1.5,wins:0,rematches:0},
+    {runs:1,wins:0.5,rematches:0},
+  ]) {
+    localStorage.setItem('skyline:activity', JSON.stringify({day:'2026-12-20',...counts}));
+    expect(boothStats(false).read()).toMatchObject({runs:0,wins:0,rematches:0});
+  }
+});
+
+it('ignores booth counters saved on another day', () => {
+  localStorage.setItem('skyline:activity', JSON.stringify({
+    day:'2026-12-19',runs:10,wins:5,rematches:2,
+  }));
+  expect(boothStats(false).read()).toMatchObject({runs:0,wins:0,rematches:0});
+});
