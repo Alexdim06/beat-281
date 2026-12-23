@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compareToPros, compareWith, factsFrom, proFacts, shareSlower } from './benchmarks';
+import { compareToPros, compareWith, factsFrom, LINEUP, lineupBeaten, proFacts, shareSlower } from './benchmarks';
 import data from './pro-benchmarks.json';
 
 // Fake, synthetic table: quantiles 100, 104, ..., 500 ms (uniform). Not real data.
@@ -34,6 +34,16 @@ describe('benchmarks', () => {
     const r = compareToPros(250);
     if (!data.available) expect(r).toBeNull();
     else expect(r!.percentile).toBeGreaterThanOrEqual(1);
+  });
+
+  it('counts the line-up medians a time beats; ties and missing times do not count', () => {
+    const all = LINEUP.map(p => p.medianMs), fastest = Math.min(...all);
+    expect(LINEUP).toHaveLength(5);
+    expect(LINEUP.every(p => p.n >= 100)).toBe(true);
+    expect(lineupBeaten(fastest - 1)).toBe(5);
+    expect(lineupBeaten(fastest)).toBe(4);
+    expect(lineupBeaten(Math.max(...all))).toBe(0);
+    expect(lineupBeaten(0)).toBe(0);
   });
 
   it('builds attract facts from the table, nothing when unavailable', () => {

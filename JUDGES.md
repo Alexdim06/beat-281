@@ -2,7 +2,7 @@
 
 1. Open the [game](https://alexdim06.github.io/beat-281/) on a laptop with a mouse and turn the sound on. Shoot the drone on the title screen if you like, then click PLAY.
 2. **Entry:** shoot each robot before the pink sight reaches it. **Drone:** hold the button and stay on it. **Hit Back:** they shoot first, you answer, and you spare the blue team.
-3. On the result, look at the top left. Your median answer races 281 ms, five times slower than real time. The gap you see is the real gap.
+3. On the result, look at the top left. Your median answer races 281 ms, five times slower than real time. The gap you see is the real gap. Below, see how many of Cloud9's five 2025 medians you beat.
 4. After three seconds, click REMATCH for a faster pro, or go back and press 2 for a duel on one keyboard (A and L).
 5. Open the [crowd screen](https://alexdim06.github.io/beat-281/#board) in a second window of the same browser and play again. Beat the top score and the crowd screen announces it.
 
@@ -10,6 +10,7 @@
 | --- | --- |
 | How WebStorm, Junie and Air were used, including what went wrong | [AI_SHOWCASE.md](AI_SHOWCASE.md) |
 | Where 281 ms comes from, and what it does not measure | [README](README.md#how-it-works), [`pro-benchmarks.json`](app/data/pro-benchmarks.json), [`METRIC.md`](tools/grid/METRIC.md) |
+| Cloud9's five medians, and why they are not ranked | [`cloud9-lineup.json`](app/data/cloud9-lineup.json), [`METRIC.md`](tools/grid/METRIC.md#cloud9-line-up) |
 | Hit Back really surprises you, and is fair | [`phases.ts`](app/game/phases.ts) and its [test](app/game/hitback.test.ts) |
 | Racing today's leader at the same second | [`championship.ts`](app/game/championship.ts) and its [test](app/game/championship.test.ts) |
 | Rooms, robots, drone and weapon are modelled in code | [`tools/art`](tools/art) |

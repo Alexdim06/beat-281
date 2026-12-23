@@ -7,6 +7,8 @@ import { drawn, hookText, playWithMouse, SCREENS, state, TARGETS, todayKey, watc
 const LOG = path.join(SCREENS, '..', 'e2e-numbers.log');
 const log = (s: string) => fs.appendFileSync(LOG, `${s}\n`);
 const NOTICE = 'Unofficial entry · not endorsed by Cloud9, JetBrains or Riot';
+// The only other places a brand may appear: the names and medians of Cloud9's own line-up, allowed as plain text.
+const LINEUP = /^(CLOUD9 2025 LINE-UP|Cloud9's 2025 line-up hits back in \d+ to \d+ ms\. You\?)$/;
 const BRAND = /cloud9|jetbrains|riot|valorant|\bvct\b|league of legends|\blol\b/i;
 const base = TARGETS.http;
 const allDrawn = (page: any): Promise<string[]> => page.evaluate(() => [...(window as any).__drawn.keys()]);
@@ -101,7 +103,7 @@ for (const [vw, vh] of [[1280, 720], [3840, 2160]] as const) {
     const rank = seen.filter(t => /^SKILL TIER  \/  (BRONZE|SILVER|GOLD|PLATINUM|SKYLINE)$/.test(t));
     const combos = seen.filter(t => /^COMBO \d+$/.test(t));
     const tiers = seen.filter(t => /^(ELITE|FAST|GOOD|OK|SLOW) \d+ ms$/.test(t));
-    const bad = seen.filter(t => BRAND.test(t) && t !== NOTICE);
+    const bad = seen.filter(t => BRAND.test(t) && t !== NOTICE && !LINEUP.test(t));
     log(`mouse-run ${vw}x${vh} total=${run.total} median=${run.medianReactionMs} combo_max_seen=${combos.length ? combos[combos.length - 1] : 'none'} tiers=${tiers.length} rank=${rank.join('/') || 'none'} download=${download.suggestedFilename()} brand_hits=${bad.length} screen_rank_now=${texts.find(t => /^#\d+ TODAY$/.test(t)) ?? 'n/a'}`);
     expect(seen.some(t => /^COMBO \d+$/.test(t))).toBe(true);
     expect(tiers.length).toBeGreaterThan(0);

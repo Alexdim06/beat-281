@@ -39,6 +39,13 @@
   A typical 200-350 ms click lands at 37-68%, so the comparison is not stuck at 1 or 99.
 - Plausible: the median (281 ms) is in the range of human visual reaction time, plus a long tail from repositioning or swapping targets.
 
+## Cloud9 line-up
+`--event-filter 'VCT|Masters' --team Cloud9 --label 'VCT Americas' --out app/data/cloud9-lineup.json` writes one median per player of the 2025 VCT Americas roster, from 19 series, by the same definition. Nothing else about a player is kept.
+- mitch 266 ms (n = 124), neT 292 (132), OXY 301 (153), v1c 273 (139), Xeppaa 282 (127).
+- A player needs at least 100 exchanges, otherwise the tool stops.
+- The bootstrap confidence intervals of the five overlap, so the game lists them alphabetically and never ranks them.
+- These are times inside real fights. They say nothing about who has the better reactions.
+
 ## Known limits
 - Unfiltered window [0, 5000] on one series: ~26% of responses were under 100 ms (already firing), which is why the floor exists.
 - GRID damage events look like one event per registered hit; we did not verify against in-game bullet counts.

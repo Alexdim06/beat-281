@@ -20,7 +20,7 @@
 | --- | --- |
 | Works with the network cable out | TypeScript, Canvas and Web Audio, no runtime dependencies |
 | Local leaderboard, crowd screen, daily CSV export | [1,122 automated rounds in a row, zero recorded errors](endurance-current.txt) |
-| One-click rematch, automatic reset | [146 passing checks](#tests-and-qa) |
+| One-click rematch, automatic reset | [149 passing checks](#tests-and-qa) |
 | Two-player duel on one keyboard | Every room, robot and sound is [made in code](#art-and-sound-made-in-code) |
 
 <details>
@@ -64,6 +64,8 @@
 **Second screen.** During a run, a same-origin BroadcastChannel sends temporary score updates to the crowd view at up to 10 Hz. The screen shows time, combo and the gap to the current leader. It returns to the standings on completion or after 1.5 s without updates. Use one game station per browser profile. Open the same page with `#board` in a second window or monitor. It shows the daily top list and updates live through `BroadcastChannel` and the `storage` event (measured 32 ms over http, 29 ms over `file://`). Scores stay in `localStorage` (max 200 per day, 7 days kept).
 
 **Pro comparison.** After a game the result screen compares your median click time with the distribution of pro return-fire times. Your median and 281 ms also race across the screen five times slower than real time, so the gap is something you see, not just read (`replayRace` in `app/stand/challenge.ts`). The metric is honest about what it is: **return-fire time**, the time from a pro first taking a gun hit from an enemy to that pro's first gun hit back on the same enemy. The data has no "enemy became visible" event, so true visual reaction time cannot be measured; this is the closest reaction-like signal in it. It is a fun proxy, not a lab test: pros answer while already in a fight, a booth player reacts from rest. Samples under 100 ms (already firing) and over 1500 ms (a new engagement) are dropped. The bundled result is n = 8,915 samples from 129 tier-1 series in 2025, median 281 ms. Full definition: [`tools/grid/METRIC.md`](tools/grid/METRIC.md).
+
+**Cloud9's five.** The result screen also shows the 2025 VCT Americas line-up, mitch, neT, OXY, v1c and Xeppaa, each with their own median by the same definition (266 to 301 ms, 124 to 153 exchanges each). Beat one and the name turns gold. The five are listed alphabetically and never ranked: with samples this small their medians are too close to say who is faster. Names appear as plain text, with no logos and no endorsement.
 
 ## Art and sound, made in code
 
@@ -119,8 +121,8 @@ All checks ran on the current build. The live-score test replays a whole round a
 
 | Check | Result |
 |---|---|
-| Vitest unit tests | 104/104 |
-| Python `unittest` (tools/grid) | 12/12 |
+| Vitest unit tests | 105/105 |
+| Python `unittest` (tools/grid) | 14/14 |
 | Playwright E2E (HTTP, simulated HTTPS and `file://`) | 30/30 |
 | `tsc --noEmit` | clean |
 | External requests during endurance test | 0 |
@@ -134,13 +136,14 @@ To repeat after building, run `ENDURANCE_GAMES=1100 ENDURANCE_SPEED=500 npm run 
 
 ## GRID data and licence
 
-Pro benchmarks come from the GRID starter data supplied for the hackathon. **Only aggregates are committed**: `app/data/pro-benchmarks.json` holds the sample count, a metric label, a source label and 101 quantiles, nothing else. No raw rows, player names, match ids or excerpts are in this repository, and `.gitignore` excludes the data directory and raw formats. The data licence ends with the hackathon; do not reuse the data afterwards.
+Pro benchmarks come from the GRID starter data supplied for the hackathon. **Only aggregates are committed**: `app/data/pro-benchmarks.json` holds the sample count, a metric label, a source label and 101 quantiles. `app/data/cloud9-lineup.json` holds one median and one sample count for each of five Cloud9 players. No raw rows, match ids or excerpts are in this repository, and `.gitignore` excludes the data directory and raw formats. The data licence ends with the hackathon; do not reuse the data afterwards.
 
 To regenerate (after cloning the GRID starter data outside this repo, see [`tools/grid/README.md`](tools/grid/README.md)):
 
 ```sh
 export STL_DATA_DIR=/path/to/grid-data
 python3 tools/grid/aggregate.py --event-filter 'VCT|Masters'
+python3 tools/grid/aggregate.py --event-filter 'VCT|Masters' --team Cloud9 --label 'VCT Americas' --out app/data/cloud9-lineup.json
 ```
 
 Without that file the game runs in a neutral mode with no pro comparison.

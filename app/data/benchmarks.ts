@@ -1,6 +1,7 @@
 // Pro benchmark from aggregated GRID data (tools/grid/aggregate.py). Only aggregates are bundled.
 import type { ProComparison } from '../contracts';
 import data from './pro-benchmarks.json';
+import lineup from './cloud9-lineup.json';
 
 export interface BenchmarkTable {
   available: boolean;
@@ -42,4 +43,13 @@ export function factsFrom(t: BenchmarkTable): string[] {
     `Based on ${t.n.toLocaleString('en-US')} real pro duels.`,
   ];
 }
-export const proFacts = () => factsFrom(data as BenchmarkTable);
+
+/** Cloud9's 2025 VCT Americas line-up, alphabetical: the players' medians are too close together to rank them. */
+export const LINEUP = lineup.players;
+/** How many of the line-up's medians `ms` beats. A tie is not a win. */
+export const lineupBeaten = (ms: number) => ms > 0 ? LINEUP.filter(p => Math.round(ms) < p.medianMs).length : 0;
+
+export const proFacts = () => {
+  const all = LINEUP.map(p => p.medianMs);
+  return [...factsFrom(data as BenchmarkTable), `Cloud9's 2025 line-up hits back in ${Math.min(...all)} to ${Math.max(...all)} ms. You?`];
+};

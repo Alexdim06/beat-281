@@ -39,6 +39,18 @@ class SeriesSamples(unittest.TestCase):
     def test_return_fire_measured(self):
         self.assertEqual(self.run_lines(env(1000, dmg("a", "b")), env(1250, dmg("b", "a"))), [250.0])
 
+    def test_who_names_the_player_who_hit_back(self):
+        who = []
+        lines = [env(0, ROSTER), env(1000, dmg("a", "b")), env(1250, dmg("b", "a"))]
+        self.assertEqual((ag.series_samples(lines, who=who), who), ([250.0], ["b"]))
+
+    def test_lineup_is_alphabetical_and_refuses_small_samples(self):
+        samples, who = [300.0] * 100 + [200.0] * 100, ["1"] * 100 + ["2"] * 100
+        self.assertEqual(ag.lineup(samples, who, {"2": "Zed", "1": "amy"}),
+                         [{"name": "amy", "n": 100, "medianMs": 300}, {"name": "Zed", "n": 100, "medianMs": 200}])
+        with self.assertRaises(SystemExit):
+            ag.lineup(samples[:150], who[:150], {"1": "amy", "2": "Zed"})
+
     def test_same_moment_and_too_slow_excluded(self):
         self.assertEqual(self.run_lines(env(1000, dmg("a", "b"), dmg("b", "a"))), [])
         self.assertEqual(self.run_lines(env(1000, dmg("a", "b")), env(3000, dmg("b", "a"))), [])

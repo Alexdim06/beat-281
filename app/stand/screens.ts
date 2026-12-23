@@ -12,6 +12,7 @@ import { MAX_PER_DAY } from './leaderboard';
 import { rematchBox } from './duelLevel';
 import { RESULT_SKIP_MS } from '../game/state';
 import { challengeResult, replayRace, targetMs } from './challenge';
+import { LINEUP, lineupBeaten } from '../data/benchmarks';
 import { LOGO_URI } from './logo';
 import type { LeaderboardEntry, PhaseId, ProComparison, RunResult } from '../contracts';
 
@@ -328,7 +329,7 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
       text(ctx,x.linked ? 'SCAN TO SAVE CARD' : 'SCAN FOR SCORE DATA',center+453*u,h*.045+197*u,17*u,C.white,'center',800,0,292*u);
     }
     const gap = x.best - run.total;
-    label(`${x.games} ${x.games === 1 ? 'SCORE' : 'SCORES'} SAVED   /   ${gap > 0 ? gap.toLocaleString('en-US') + ' PTS TO TIE THE LEADER' : rank === 1 ? 'DAILY LEADER' : 'TIED ON POINTS'}`, .977, 17, C.white, 680);
+    label(`${x.games} ${x.games === 1 ? 'SCORE' : 'SCORES'} SAVED   /   ${gap > 0 ? gap.toLocaleString('en-US') + ' PTS TO TIE THE LEADER' : rank === 1 ? 'DAILY LEADER' : 'TIED ON POINTS'}   /   UNOFFICIAL ENTRY`, .977, 17, C.white, 680);
   }
   const cw = 376*u, py = h*.417;
   run.phases.forEach((p,i) => {
@@ -344,8 +345,16 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
   label([flick,outcome].filter(Boolean).join('     •     '),.619,26,C.gold);
   if(run.phases.length) label(coaching(run),.672,23,C.white,1120,700);
   if (pro) {
-    label(proLine(pro),.721,23,C.cyan);
-    label(proDetail(pro),.761,16,C.white,1040,600);
+    label(proLine(pro)+'   ·   '+proDetail(pro),.712,18,C.cyan,1120,700);
+    const ms = Math.round(run.medianReactionMs), beaten = lineupBeaten(ms), y = h*.761, chip = 164*u, x0 = center-267*u;
+    text(ctx,'CLOUD9 2025 LINE-UP',center-564*u,y-9*u,20*u,C.white,'left',900,0,280*u);
+    text(ctx,`YOU BEAT ${beaten} OF ${LINEUP.length} MEDIANS`,center-564*u,y+12*u,17*u,beaten ? C.gold : C.cyan,'left',800,0,280*u);
+    LINEUP.forEach((p,i) => { // a chip lights up when the player beat that median
+      const won = ms < p.medianMs && t > 900+i*140, x = x0+i*(chip+4*u);
+      ctx.fillStyle = won ? C.gold : '#060e21ed'; ctx.beginPath(); ctx.roundRect(x,y-18*u,chip,36*u,8*u); ctx.fill(); ctx.strokeStyle=(won ? C.gold : C.cyan)+'77'; ctx.lineWidth=1.5*u; ctx.stroke();
+      text(ctx,p.name,x+12*u,y,18*u,won ? C.bg : C.white,'left',800,0,72*u);
+      text(ctx,p.medianMs+' ms',x+chip-12*u,y,18*u,won ? C.bg : C.cyan,'right',800);
+    });
   } else label(run.medianReactionMs ? 'No benchmark available' : 'Hit back at least once in round 3 to compare with the pros',.738,21);
   if (x?.level) {
     const box = rematchBox(w,h), wait = Math.ceil((RESULT_SKIP_MS-t)/1000);

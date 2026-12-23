@@ -1,0 +1,32 @@
+{
+  "team": "Cloud9",
+  "metricLabel": "return-fire time (hit taken -> first hit back)",
+  "source": "VCT Americas 2025 (GRID)",
+  "players": [
+    {
+      "name": "mitch",
+      "n": 124,
+      "medianMs": 266
+    },
+    {
+      "name": "neT",
+      "n": 132,
+      "medianMs": 292
+    },
+    {
+      "name": "OXY",
+      "n": 153,
+      "medianMs": 301
+    },
+    {
+      "name": "v1c",
+      "n": 139,
+      "medianMs": 273
+    },
+    {
+      "name": "Xeppaa",
+      "n": 127,
+      "medianMs": 282
+    }
+  ]
+}

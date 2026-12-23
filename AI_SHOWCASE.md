@@ -97,8 +97,8 @@ Open the repository in WebStorm. The run configurations [`All tests` and `Build`
 
 | Check | Today |
 |---|---|
-| `npm test` | 104 tests |
-| `python3 -m unittest discover tools/grid` | 12 tests |
+| `npm test` | 105 tests |
+| `python3 -m unittest discover tools/grid` | 14 tests |
 | `npm run build && npm run e2e` | 30 browser scenarios |
 | Automated rounds in a row | [1,122, zero recorded errors](endurance-current.txt) |
 

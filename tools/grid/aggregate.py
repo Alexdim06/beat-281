@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_OUT = ROOT / "app" / "data" / "pro-benchmarks.json"
 MIN_MS = 100    # below human reaction floor: the victim was already firing, not reacting
 MAX_MS = 1500   # beyond this it is a new engagement, not a response to the hit
+MIN_PLAYER_N = 100  # duels needed before one player's median is shown next to their name
 MIN_N = 1000    # with fewer samples the 101 quantiles would be close to raw rows
 ALLOWED_KEYS = {"available", "metricLabel", "source", "n", "quantilesMs", "generatedAt"}
 METRIC_LABEL = "return-fire time (hit taken -> first hit back)"
@@ -82,9 +83,11 @@ RELEVANT = ('"player-damaged-player"', '"player-killed-player"', '"game-started-
 
 
 def series_samples(lines, min_ms: float = MIN_MS, max_ms: float = MAX_MS,
-                   valid_games: set[str] | None = None, guns_only: bool = True) -> list[float]:
+                   valid_games: set[str] | None = None, guns_only: bool = True,
+                   who: list[str] | None = None) -> list[float]:
     """Return-fire times (ms) for one series feed. Each sample: A hits B first (B had not hit A
-    in the last max_ms), then B's first hit back on A within [min_ms, max_ms], both still alive."""
+    in the last max_ms), then B's first hit back on A within [min_ms, max_ms], both still alive.
+    `who`, when given, collects the id of the player (B) behind each sample."""
     team_of: dict[str, str] = {}
     last_hit: dict[tuple[str, str], float] = {}  # (attacker, victim) -> last damage time
     pending: dict[tuple[str, str], float] = {}   # (initiator, victim) -> time of opening hit
@@ -121,6 +124,8 @@ def series_samples(lines, min_ms: float = MIN_MS, max_ms: float = MAX_MS,
                 start = pending.pop((vid, aid), None)
                 if start is not None and min_ms <= t - start <= max_ms:
                     out.append(t - start)
+                    if who is not None:
+                        who.append(aid)
                 # Open an engagement only if the victim had not recently hit the attacker.
                 prev = last_hit.get((vid, aid))
                 if (aid, vid) not in pending and start is None and (prev is None or t - prev > max_ms):
@@ -169,14 +174,28 @@ def check_aggregate_only(out: dict) -> None:
         raise SystemExit("Refusing: n too small for an aggregate")
 
 
+def lineup(samples: list[float], who: list[str], names: dict[str, str], min_n: int = MIN_PLAYER_N) -> list[dict]:
+    """One median per named player, alphabetical: the gaps are inside the sampling error, so this is no ranking."""
+    out = []
+    for pid, name in names.items():
+        own = sorted(t for t, w in zip(samples, who) if w == pid)
+        if len(own) < min_n:
+            raise SystemExit(f"Refusing: {name} has n={len(own)} < {min_n}; too few duels for a fair median.")
+        out.append({"name": name, "n": len(own), "medianMs": quantiles101(own)[50]})
+    return sorted(out, key=lambda x: x["name"].lower())
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--data-dir", default=os.environ.get("STL_DATA_DIR"), help="GRID starter clone (default $STL_DATA_DIR)")
     ap.add_argument("--out", default=str(DEFAULT_OUT))
     ap.add_argument("--event-filter", default="", help="regex on series.csv 'event', e.g. 'VCT|Masters' (tier-1)")
     ap.add_argument("--min-n", type=int, default=MIN_N)
+    ap.add_argument("--team", help="write one median per player of this team (exact name) instead of the benchmark")
     ap.add_argument("--label", default="pro tier-1 matches", help="source wording; avoid trademarks")
     args = ap.parse_args(argv)
+    if args.team and args.out == str(DEFAULT_OUT):
+        sys.exit("--team needs its own --out, or it would replace the benchmark.")
     if not args.data_dir:
         sys.exit("Set STL_DATA_DIR (or --data-dir) to the GRID starter clone OUTSIDE the project.")
     data = Path(args.data_dir).resolve()
@@ -184,26 +203,36 @@ def main(argv: list[str] | None = None) -> int:
         sys.exit("Refusing: data dir is inside the project; licence forbids it.")
     val = data / "val"
     with open(val / "series.csv", newline="", encoding="utf-8") as f:
-        rows = [r for r in csv.DictReader(f) if re.search(args.event_filter, r.get("event") or "")]
+        rows = [r for r in csv.DictReader(f) if re.search(args.event_filter, r.get("event") or "")
+                and (not args.team or args.team in re.split(r" vs ", r.get("teams") or ""))]
     games_csv = data / "meta" / "games.csv"
     valid_games = None
     if games_csv.exists():
         with open(games_csv, newline="", encoding="utf-8") as f:
             valid_games = {g["game_id"] for g in csv.DictReader(f) if g.get("title") == "val" and g.get("session_valid") == "True"}
     samples: list[float] = []
+    who: list[str] = []
     used = 0
     for r in rows:
         p = val / Path(r["file"]).name
         if not p.exists():
             continue
         with open_text(p) as fh:
-            s = series_samples(fh, valid_games=valid_games)
+            s = series_samples(fh, valid_games=valid_games, who=who)
         samples += s
         used += 1 if s else 0
         print(f"{p.name}: {len(s)}", file=sys.stderr)
     years = sorted({(r.get("scheduled_start") or "")[:4] for r in rows} - {""})
     span = f"{years[0]}-{years[-1][2:]}" if len(years) > 1 else (years[0] if years else "")
     source = f"{args.label} {span} (GRID)".replace("  ", " ")
+    if args.team:
+        with open(data / "meta" / "rosters.csv", newline="", encoding="utf-8") as f:
+            names = {p["player_id"]: p["player_name"] for p in csv.DictReader(f)
+                     if p["title"] == "val" and p["team_name"] == args.team}
+        team = {"team": args.team, "metricLabel": METRIC_LABEL, "source": source, "players": lineup(samples, who, names)}
+        Path(args.out).write_text(json.dumps(team, indent=2) + "\n", encoding="utf-8")
+        print(f"wrote {args.out}: {len(team['players'])} players from {used} series", file=sys.stderr)
+        return 0
     out = build_output(samples, source, args.min_n)
     Path(args.out).write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {args.out}: n={out['n']} from {used} series, p50={out['quantilesMs'][50]}ms", file=sys.stderr)
