@@ -9,11 +9,11 @@ export const PHASE_IDS: PhaseId[] = ['flick', 'track', 'hitback'];
 export const INSTRUCTIONS: Record<PhaseId, string> = {
   flick: 'HOSTILES IN THE WINDOWS  -  SHOOT EACH ONE FAST',
   track: 'HOLD FIRE ON THE DRONE  -  STAY ON IT',
-  hitback: 'WAIT.  WHEN THEY SHOOT YOU, SHOOT BACK.  SPARE THE BLUE TEAM',
+  hitback: 'THEY SHOOT FIRST.  SHOOT BACK.  SPARE THE BLUE TEAM',
 };
 
 /** Window centres on the building, 5 x 3. HIT BACK uses the nine in the middle, so every answer starts close to the centre. */
-export const WINDOWS = [150, 400, 650].flatMap(y => [160, 480, 800, 1120, 1440].map(x => ({ x, y })));
+export const WINDOWS = [125, 350, 575].flatMap(y => [160, 480, 800, 1120, 1440].map(x => ({ x, y })));
 const INNER = WINDOWS.filter(p => Math.abs(p.x - FIELD_W / 2) < 400);
 
 export interface Target { x: number; y: number; r: number; go: boolean; alive: boolean; spawnAt: number; expireAt: number }

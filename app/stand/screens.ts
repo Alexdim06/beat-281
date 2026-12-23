@@ -4,6 +4,7 @@ import type { Feed } from './spectator';
 import { PHASE_IDS } from '../game/phases';
 import { reduced, award } from './arena';
 import { drone, figure, HOSTILE, site, TEAM } from './site';
+import { PLAY, Title } from './title';
 import { MAX_PER_DAY } from './leaderboard';
 // Canvas 2D screens in an original neon-geometric style. System fonts only, no images, no network.
 // Everything scales with u = min(w/1280, h/720), so 1280x720 .. 4K look the same.
@@ -42,11 +43,11 @@ function text(ctx: Ctx, s: string, x: number, y: number, px: number, color: stri
   ctx.shadowBlur = 0;
 }
 
-function background(ctx: Ctx, w: number, h: number): void {
+function background(ctx: Ctx, w: number, h: number, t = 0, dx = 0): void {
   ctx.fillStyle = C.bg;
   ctx.fillRect(0,0,w,h);
-  site(ctx,w,h);
-  ctx.fillStyle='#0307176b';ctx.fillRect(0,0,w,h);
+  site(ctx,w,h,t,dx);
+  ctx.fillStyle='#03071759';ctx.fillRect(0,0,w,h);
 }
 
 function panel(ctx: Ctx, x: number, y: number, pw: number, ph: number, u: number, color = C.cyan): void {
@@ -97,20 +98,23 @@ export const ATTRACT_CARD_MS = 6000, ATTRACT_CARDS = 4;
 
 const logoImg = typeof Image !== 'undefined' ? Object.assign(new Image(), { src: LOGO_URI }) : null;
 
-export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: LeaderboardEntry[], info?: AttractInfo): void {
-  const u = unit(w, h);
-  background(ctx, w, h);
+/** Which card is up. Moving the mouse brings the title back and keeps it there. */
+export const attractScene = (t: number, title?: Title): number => title?.held(t) ? 0 : Math.floor(t / ATTRACT_CARD_MS) % ATTRACT_CARDS;
+
+export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: LeaderboardEntry[], info?: AttractInfo, title = new Title()): void {
+  const u = unit(w, h), real = t, scene = attractScene(t, title);
+  background(ctx, w, h, t, scene === 0 ? 34 * title.look(t) : 0);
   if(reduced()) t=Math.floor(t/6000)*6000+3000;
   const pulse = 0.5 + 0.5 * Math.sin(t / 400);
   // Dedicated challenge card. Keep the populated scoreboard, data and demo rotations.
-  const scene = Math.floor(t / ATTRACT_CARD_MS) % ATTRACT_CARDS;
   const goal = targetMs();
   if (goal !== null && (scene === 0 || (scene === 2 && !top.length))) {
     ctx.save();
     const shade=ctx.createLinearGradient(0,0,w,0);
-    shade.addColorStop(0,'#050718ec'); shade.addColorStop(.45,'#050718ce');shade.addColorStop(1,'#03142208');
+    shade.addColorStop(0,'#050a14e8'); shade.addColorStop(.42,'#050a14b8');shade.addColorStop(.75,'#050a1400');
     ctx.fillStyle=shade; ctx.fillRect(0,0,w,h);
     ctx.translate(w/2,h/2); ctx.scale(u,u); ctx.translate(-640,-360);
+    title.draw(ctx,real);
     if(logoImg?.complete && logoImg.naturalWidth) ctx.drawImage(logoImg,64,33,65,65);
     text(ctx,'BEAT 281',146,68,31,C.white,'left',900);
     ctx.fillStyle='#142540';ctx.beginPath();ctx.roundRect(873,40,325,54,10);ctx.fill();
@@ -123,20 +127,17 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
     ctx.restore();
     text(ctx,'They shoot first.',78,432,27,C.white,'left',650);
     text(ctx,'Pro median to hit back: '+goal+' ms. Yours?',78,468,27,C.white,'left',650);
-    ctx.fillStyle=C.pink; ctx.beginPath();ctx.roundRect(78,526,534,76,12);ctx.fill();
+    const over=title.onPlay(real), grow=over?5:reduced()?0:2.5*pulse;
+    ctx.shadowColor=C.pink;ctx.shadowBlur=over?44:12+14*pulse;
+    ctx.fillStyle=over?'#ff5fa2':C.pink; ctx.beginPath();ctx.roundRect(PLAY.x-grow,PLAY.y-grow,PLAY.w+2*grow,PLAY.h+2*grow,12);ctx.fill();ctx.shadowBlur=0;
+    if(!reduced()){ // a light runs across the button
+      ctx.save();ctx.beginPath();ctx.roundRect(PLAY.x,PLAY.y,PLAY.w,PLAY.h,12);ctx.clip();
+      const sx=PLAY.x-120+(t%2600)/1300*(PLAY.w+240);ctx.fillStyle='#ffffff38';ctx.beginPath();ctx.moveTo(sx,PLAY.y);ctx.lineTo(sx+46,PLAY.y);ctx.lineTo(sx+12,PLAY.y+PLAY.h);ctx.lineTo(sx-34,PLAY.y+PLAY.h);ctx.fill();ctx.restore();
+    }
     text(ctx,'CLICK TO PLAY SOLO',345,565,31,'#09051b','center',900,0,500);
     text(ctx,'ONE MOUSE    /    3 DRILLS    /    ~70 SEC',78,641,22,C.white,'left',800);
-    ctx.translate(948,360);
-    const light=ctx.createRadialGradient(0,0,2,0,0,310);
-    light.addColorStop(0,'#085d77');light.addColorStop(0.65,'#042037e6');light.addColorStop(1,'#05122800');
-    ctx.fillStyle=light;ctx.fillRect(-316,-316,632,632);
-    ctx.save();ctx.beginPath();ctx.arc(0,0,212,0,TAU);ctx.clip();
-    ctx.fillStyle='#0b1a24';ctx.fillRect(-212,-212,424,424);
-    figure(ctx,0,12,150+2*pulse,false,t);ctx.restore();
-    ctx.strokeStyle='#0a0f15';ctx.lineWidth=26;ctx.beginPath();ctx.arc(0,0,224,0,TAU);ctx.stroke();
-    ctx.strokeStyle=C.cyan;ctx.lineWidth=3;ctx.beginPath();ctx.arc(0,0,212,0,TAU);ctx.stroke();
-    for(let i=0;i<120;i++){ctx.rotate(TAU/120);ctx.fillStyle=i%5?'#35728b':C.white;ctx.fillRect(-1,-234,2,i%5?7:14)}
-    for(let i=0;i<4;i++){ctx.rotate(Math.PI/2);ctx.fillStyle='#ffffffb0';ctx.fillRect(-1.5,168,3,42)}
+    ctx.fillStyle='#060e21d9';ctx.beginPath();ctx.roundRect(812,618,386,46,10);ctx.fill();
+    text(ctx,title.hits?'WARM-UP HITS   '+title.hits:'WARM UP: SHOOT THE DRONE',1005,642,22,title.hits?C.gold:C.white,'center',850,0,360);
     ctx.restore();footer(ctx,w,h,u);return;
   }
   if (logoImg?.complete && logoImg.naturalWidth) ctx.drawImage(logoImg, 24 * u, 24 * u, 96 * u, 96 * u);
@@ -232,21 +233,19 @@ export function drawHud(ctx: Ctx, w: number, h: number, phase: PhaseId, phaseInd
   ctx.shadowBlur = 0;
 }
 
-export interface DuelView { name: string; level: number; wins: number; losses: number; rivalMs: number; elapsedMs: number | null; last: { player: number | null; rival: number } | null }
-const SKY = '#38bdf8', DUEL_SCALE_MS = 600;
-/** Flick-phase pro bar race (top right, under the HUD): rival (sky blue) vs player, ms margin after each target. */
+export interface DuelView { name: string; wins: number; losses: number }
+/** ENTRY and HIT BACK: one question, one score. Who shoots first, you or the pro? */
 export function drawDuel(ctx: Ctx, w: number, h: number, v: DuelView): void {
-  const u=unit(w,h), x=w/2-92*u, bw=166*u;
-  text(ctx,v.name+'  /  P'+v.level,x,18*u,16*u,SKY,'left',800,0,160*u);
-  text(ctx,v.wins+' – '+v.losses,x+226*u,18*u,19*u,C.gold,'right',900,0,65*u);
-  const bar=(y:number,ms:number,color:string,label:string)=>{
-    text(ctx,label,x,y*u,15*u,color,'left',800);
-    ctx.fillStyle='#253149';ctx.fillRect(x+60*u,(y-4)*u,bw,8*u);
-    ctx.fillStyle=color;ctx.fillRect(x+60*u,(y-4)*u,bw*Math.min(1,ms/DUEL_SCALE_MS),8*u);
-  };
-  const time=v.elapsedMs;
-  bar(46,time===null?v.last?.rival??0:Math.min(time,v.rivalMs),C.pink,'RIVAL');
-  bar(71,time??v.last?.player??0,C.cyan,'YOU');
+  const u=unit(w,h), x=w/2+21*u, bar=226*u, n=v.wins+v.losses, share=n?v.wins/n:.5;
+  text(ctx,'WHO SHOOTS FIRST?',x,15*u,14*u,C.white,'center',800);
+  text(ctx,'YOU',x-113*u,49*u,20*u,C.cyan,'left',900);
+  text(ctx,v.name,x+113*u,49*u,20*u,C.pink,'right',900,0,50*u);
+  text(ctx,String(v.wins),x-14*u,49*u,36*u,C.cyan,'right',900,0,50*u);
+  text(ctx,':',x,46*u,28*u,C.dim,'center',900);
+  text(ctx,String(v.losses),x+14*u,49*u,36*u,C.pink,'left',900,0,46*u);
+  ctx.fillStyle=C.pink;ctx.fillRect(x-bar/2,75*u,bar,7*u);
+  ctx.fillStyle=C.cyan;ctx.fillRect(x-bar/2,75*u,bar*share,7*u);
+  ctx.fillStyle=C.white;ctx.fillRect(x-bar/2+bar*share-1.5*u,71*u,3*u,15*u);
 }
 
 export function proLine(pro: ProComparison | null): string {
@@ -271,7 +270,7 @@ export interface ResultExtra { record?:boolean; ghostTotal?:number; previous?: n
 
 export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunResult, rank: number | null, pro: ProComparison | null, secondsLeft: number, x?: ResultExtra): void {
   const u = unit(w, h);
-  background(ctx, w, h);
+  background(ctx, w, h, t);
   const k = Math.max(0, Math.min(1, t / 1200));
   const shown = Math.round(run.total * (1 - Math.pow(1 - k, 3)));
 
@@ -341,7 +340,7 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
   });
   const ghost=x?.ghostTotal;
   const outcome=ghost===undefined?'':run.total===ghost?'TIED WITH #1':run.total>ghost?'BEAT #1 BY '+(run.total-ghost):'#1 LED BY '+(ghost-run.total);
-  const flick=x?.verdict?'DUEL   /   '+x.verdict.split(' | ')[0]:'';
+  const flick=x?.verdict?.split(' | ')[0]??'';
   label([flick,outcome].filter(Boolean).join('     •     '),.619,26,C.gold);
   if(run.phases.length) label(coaching(run),.672,23,C.white,1120,700);
   if (pro) {
@@ -364,7 +363,7 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
 /** Second-screen board. highlightAt = `at` of the newest score; flash 0..1 animates it. */
 export function drawBoard(ctx: Ctx, w: number, h: number, t: number, top: LeaderboardEntry[], highlightAt: number | null, flash: number, live: Feed|null=null): void {
   const u = unit(w, h);
-  background(ctx, w, h);
+  background(ctx, w, h, t);
   if(live){
     ctx.save();ctx.translate(w/2,h/2);ctx.scale(u,u);
     const title=(str:string,x:number,y:number,size:number,color:string,max=535)=>{

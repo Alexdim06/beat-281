@@ -1,5 +1,4 @@
 // Duel (ENTRY and HIT BACK) vs a fictional rival drawn from real pro return-fire quantiles. Pure; own rng stream, never g.rng.
-import { dailySeed } from './daily';
 import { mulberry32, type Rng } from './rng';
 
 export const LEVELS = [50, 25, 10] as const; // rival percentile: lower = faster rival
@@ -13,10 +12,8 @@ export function sampleProMs(q: number[], rng: Rng, level?: number): number {
 }
 
 export interface Rival { name: string; percentile: number }
-/** Fictional callsign (never a real pro), stable per day and level. */
-export function rivalFor(dateKey: string, level: number): Rival {
-  return { name: `RIVAL-${10 + (dailySeed(dateKey) + level * 7919) % 90}`, percentile: level };
-}
+/** A simulated pro, never a named player. A rematch brings a faster one. */
+export const rivalFor = (level: number): Rival => ({ name: level >= 50 ? 'PRO' : level >= 25 ? 'FAST PRO' : 'TOP PRO', percentile: level });
 
 export interface Duel {
   rival: Rival; q: number[]; source: string; rng: Rng;
@@ -26,10 +23,10 @@ export interface Duel {
   last: { player: number | null; rival: number } | null;
 }
 
-export function createDuel(table: { available?: boolean; quantilesMs?: number[]; source?: string }, dateKey: string, level: number, seed: number): Duel | null {
+export function createDuel(table: { available?: boolean; quantilesMs?: number[]; source?: string }, level: number, seed: number): Duel | null {
   const q = table.quantilesMs;
   if (!table.available || !q || q.length !== 101) return null;
-  return { rival: rivalFor(dateKey, level), q, source: table.source ?? '', rng: mulberry32(seed ^ 0x9e3779b9), wins: 0, losses: 0, spawnAt: -1, rivalMs: 0, done: -2, last: null };
+  return { rival: rivalFor(level), q, source: table.source ?? '', rng: mulberry32(seed ^ 0x9e3779b9), wins: 0, losses: 0, spawnAt: -1, rivalMs: 0, done: -2, last: null };
 }
 
 /** Call every frame with the live target's spawn time; samples the rival's time once per target. */
@@ -49,7 +46,6 @@ export function duelResolve(d: Duel, playerMs: number | null): void {
 export const duelWon = (d: Duel) => d.wins > d.losses;
 
 export function duelVerdict(d: Duel): string {
-  const [a, b] = d.wins >= d.losses ? [d.wins, d.losses] : [d.losses, d.wins];
-  const lead = d.wins > d.losses ? `You beat ${d.rival.name}` : d.wins < d.losses ? `${d.rival.name} beat you` : `Draw with ${d.rival.name}`;
-  return `${lead} ${a}-${b} | rival p${d.rival.percentile} = ${d.q[d.rival.percentile]} ms, ${d.source}`;
+  const n = d.wins + d.losses;
+  return `YOU SHOT FIRST ${d.wins} OF ${n} ${n === 1 ? 'TIME' : 'TIMES'}, THE ${d.rival.name} ${d.losses} | rival p${d.rival.percentile} = ${d.q[d.rival.percentile]} ms, ${d.source}`;
 }

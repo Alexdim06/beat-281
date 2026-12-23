@@ -20,10 +20,8 @@ describe('sampleProMs', () => {
   });
 });
 describe('rivalFor / level', () => {
-  it('is stable, fictional and carries the level', () => {
-    const r = rivalFor('2026-12-19', 25);
-    expect(r).toEqual(rivalFor('2026-12-19', 25));
-    expect(r.name).toMatch(/^RIVAL-\d{2}$/); expect(r.percentile).toBe(25);
+  it('is unnamed and gets faster with the level', () => {
+    expect([50, 25, 10].map(n => rivalFor(n).name)).toEqual(['PRO', 'FAST PRO', 'TOP PRO']); expect(rivalFor(25).percentile).toBe(25);
   });
   it('win steps harder, loss keeps, floor at p10', () => {
     expect(stepLevel(50, true)).toBe(25); expect(stepLevel(25, true)).toBe(10); expect(stepLevel(10, true)).toBe(10);
@@ -31,18 +29,18 @@ describe('rivalFor / level', () => {
   });
 });
 describe('duel', () => {
-  it('hides when pro data is unavailable', () => expect(createDuel({ available: false }, 'd', 50, 1)).toBeNull());
+  it('hides when pro data is unavailable', () => expect(createDuel({ available: false }, 50, 1)).toBeNull());
   it('scores rounds and words the verdict', () => {
-    const d = createDuel(data as any, '2026-12-19', 50, 3)!;
+    const d = createDuel(data as any, 50, 3)!;
     duelTarget(d, 100); duelResolve(d, 1); duelTarget(d, 200); duelResolve(d, null);
     expect(d.wins).toBe(1); expect(d.losses).toBe(1); expect(duelWon(d)).toBe(false);
     duelTarget(d, 300); duelResolve(d, 1);
-    expect(duelVerdict(d)).toBe(`You beat ${d.rival.name} 2-1 | rival p50 = ${q[50]} ms, pro tier-1 matches 2025 (GRID)`);
+    expect(duelVerdict(d)).toBe(`YOU SHOT FIRST 2 OF 3 TIMES, THE PRO 1 | rival p50 = ${q[50]} ms, pro tier-1 matches 2025 (GRID)`);
   });
 });
 
 describe('one target decides exactly one round', () => {
-  const mk = () => createDuel(data as never, '2026-12-18', 50, 1)!;
+  const mk = () => createDuel(data as never, 50, 1)!;
   it('ignores a second resolve for the same target (double click, late expiry)', () => {
     const d = mk(); duelTarget(d, 1000);
     duelResolve(d, 200); duelResolve(d, null); duelResolve(d, 150);

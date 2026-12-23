@@ -1,16 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2ff3ff"/><stop offset="1" stop-color="#ff3d9a"/></linearGradient>
-    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-  </defs>
-  <rect width="256" height="256" rx="48" fill="#0a0820"/>
-  <g filter="url(#glow)" fill="none" stroke="url(#g)" stroke-width="8" stroke-linecap="round">
-    <circle cx="128" cy="116" r="62"/>
-    <path d="M128 36v28M128 168v28M48 116h28M180 116h28"/>
-    <circle cx="128" cy="116" r="8" fill="#ff3d9a" stroke="none"/>
-  </g>
-  <g fill="#161240" stroke="#2ff3ff" stroke-width="3" opacity=".95">
-    <path d="M28 232V190H50V176H70V206H88V158H112V206H132V184H154V166H174V206H196V190H228V232Z"/>
-  </g>
-  <path d="M20 232h216" stroke="#ff3d9a" stroke-width="4" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256"><defs><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9448"/><stop offset="1" stop-color="#d9480f"/></linearGradient></defs><rect width="256" height="256" rx="56" fill="#0b1420"/><path d="M128 12v28M128 230v14M12 128h28M216 128h28" stroke="#2ef2ff" stroke-width="13" stroke-linecap="round"/><path d="M92 58h72l32 38v46l-26 48-24 16h-36l-24-16-26-48V96z" fill="url(#a)"/><path d="M62 98h132l8 28-26 38H80l-26-38z" fill="#05080d"/><path d="M76 108l52 26 52-26v20l-52 27-52-27z" fill="#fff1df"/><path d="M108 178h40M112 192h32" stroke="#05080d" stroke-width="7" stroke-linecap="round"/></svg>

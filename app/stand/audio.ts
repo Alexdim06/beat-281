@@ -28,6 +28,7 @@ export function unlockAudio(): void {
       master=ctx.createGain();master.gain.value=muted?0:.78;
       const bus=ctx.createDynamicsCompressor();bus.threshold.value=-14;bus.ratio.value=5;
       master.connect(bus).connect(ctx.destination);
+      ambience();
     }
     if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
   } catch { ctx = null; }
@@ -74,7 +75,48 @@ function burst(dur: number, vol: number): void {
   } catch { /* ignore */ }
 }
 
+// A shot is three things at once: a bright crack, a body, and a low thump, with the street answering a moment later.
+let hall: ConvolverNode | null = null;
+function echo(): AudioNode | null {
+  if (!ctx || !master) return null;
+  if (!hall) {
+    const n = Math.floor(ctx.sampleRate * 1.1), b = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3.2; }
+    const wet = ctx.createGain(); wet.gain.value = .3;
+    hall = ctx.createConvolver(); hall.buffer = b; hall.connect(wet).connect(master);
+  }
+  return hall;
+}
+function blast(dur: number, vol: number, type: BiquadFilterType, freq: number, end: number, wet = true): void {
+  if (muted || !ctx || ctx.state !== 'running' || !master) return;
+  try {
+    burst(0, 0); // makes the shared noise buffer
+    const t0 = ctx.currentTime, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    src.buffer = noise; src.playbackRate.value = .9 + Math.random() * .2;
+    f.type = type; f.Q.value = .8; f.frequency.setValueAtTime(freq, t0); f.frequency.exponentialRampToValueAtTime(end, t0 + dur);
+    g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(.0001, t0 + dur);
+    src.connect(f).connect(g).connect(master); const e = wet ? echo() : null; if (e) g.connect(e);
+    src.start(t0, Math.random() * .05); src.stop(t0 + dur);
+  } catch { /* ignore */ }
+}
+/** Rain and a distant hum, very quiet, under everything. Starts once, with the first click. */
+let bed = false;
+function ambience(): void {
+  if (bed || !ctx || !master) return;
+  bed = true;
+  try {
+    const n = ctx.sampleRate * 4, b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    const rain = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); rain.buffer = b; rain.loop = true;
+    f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = .4; g.gain.value = .022; rain.connect(f).connect(g).connect(master); rain.start();
+    for (const [hz, v] of [[55, .02], [82.6, .012]]) { const o = ctx.createOscillator(), q = ctx.createGain(); o.frequency.value = hz; q.gain.value = v; o.connect(q).connect(master); o.start(); }
+  } catch { /* ignore */ }
+}
+
 export const sfx = {
+  shot() { blast(.05, .5, 'highpass', 2400, 1200); blast(.17, .75, 'lowpass', 3200, 300); tone(170, 44, .14, 'sine', .42); },
+  auto() { blast(.04, .22, 'highpass', 2600, 1400, false); blast(.09, .34, 'lowpass', 2600, 400); tone(150, 56, .07, 'sine', .18); },
+  boom() { blast(.28, .9, 'lowpass', 1800, 70); blast(.12, .4, 'highpass', 1500, 700); tone(92, 28, .7, 'sine', .5); },
   pulse(left=5){
     tone(116,56,.19,'sine',.22);
     tone(392*2**((5-left)/12),392,.08,'triangle',.075,.055);
@@ -87,13 +129,13 @@ export const sfx = {
     });
   },
   /** The player is shot: a crack, a low thump and a short ring. */
-  ambush() { burst(0.16, 0.5); tone(150, 42, 0.22, 'sine', 0.34); tone(2400, 1900, 0.16, 'triangle', 0.05, 0.02); },
+  ambush() { blast(.06, .6, 'highpass', 1800, 900); blast(.2, .7, 'lowpass', 2200, 180); tone(120, 38, .24, 'sine', .4); tone(2400, 1900, .16, 'triangle', .04, .03); },
   start() { tone(330, 660, 0.12, 'square', 0.12); tone(660, 1320, 0.18, 'square', 0.1, 0.1); },
-  hit(combo = 1) { burst(0.07, 0.24); const f = comboFreq(combo); tone(f * 2, f * 3, 0.07, 'triangle', 0.18); tone(f, f, 0.05, 'sine', 0.08); },
+  hit(combo = 1) { [1870, 2790, 4130].forEach((m, i) => tone(m, m * .985, .13 - i * .03, 'triangle', .05)); const f = comboFreq(combo); tone(f * 2, f * 3, 0.07, 'triangle', 0.18); tone(f, f, 0.05, 'sine', 0.08); },
   // distinct from hit(): bright major chord sparkle plus a short noise "air" burst
   perfect() { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, f * 1.01, 0.16, 'sine', 0.13, i * 0.035)); tone(3200, 5200, 0.1, 'triangle', 0.08); },
   crack() { burst(0.08, 0.2); tone(520, 130, 0.18, 'sawtooth', 0.1); }, // combo broken
-  miss() { burst(0.12, 0.25); tone(180, 70, 0.14, 'sawtooth', 0.1); },
+  miss() { tone(180, 70, 0.14, 'sawtooth', 0.07); },
   phase() { [523, 659, 784].forEach((f, i) => tone(f, f, 0.09, 'square', 0.09, i * 0.07)); },
   end() { [784, 659, 523, 1046].forEach((f, i) => tone(f, f, i === 3 ? 0.4 : 0.12, 'triangle', 0.14, i * 0.11)); },
 };

@@ -1,9 +1,10 @@
 import {Race,FaceOff} from './game/championship';
 import {pace,showdown} from './stand/showdown';
 import { RivalSight } from './stand/rival';
+import { Title } from './stand/title';
 import { relay } from './stand/spectator';
 import { reduced, halo } from './stand/arena';
-import { HOSTILE, hurt, siteField, SILL, TEAM, weapon, WIN_TOP, WIN_W } from './stand/site';
+import { boom, BOOM_MS, falling, FALL_MS, hitMarker, HOSTILE, hurt, site, siteField, SILL, TEAM, Weapon, weatherField, WIN_TOP, WIN_W } from './stand/site';
 import { boothStats, showStats } from './stand/operator';
 import { shareLink, showSharedCard } from './stand/share';
 import { compareToPros, proFacts } from './data/benchmarks';
@@ -18,8 +19,8 @@ import { encodeQr } from './stand/qr';
 import { rankFor } from './stand/ranks';
 import { installKiosk, isBoardView, startBoard } from './stand/kiosk';
 import { addScore, allTotals, memoryOnly, onLeaderboardChange, setLeaderboardNamespace, todayStats, topToday } from './stand/leaderboard';
-import { CARD_H, CARD_W, cardPayload, drawAttract, drawCard, drawCombo, drawDuel, drawHud, drawMuted, drawResult, drawStorageWarn, drawTarget, drawTierFlash, PHASES, proLine, type AttractInfo, type CardData, type ResultExtra } from './stand/screens';
-import { FIELD_H, FIELD_W, INSTRUCTIONS, PHASE_IDS } from './game/phases';
+import { attractScene, CARD_H, CARD_W, cardPayload, drawAttract, drawCard, drawCombo, drawDuel, drawHud, drawMuted, drawResult, drawStorageWarn, drawTarget, drawTierFlash, PHASES, proLine, type AttractInfo, type CardData, type ResultExtra } from './stand/screens';
+import { FIELD_H, FIELD_W, INSTRUCTIONS, PHASE_IDS, WINDOWS } from './game/phases';
 import { COUNTDOWN_MS, createGame, liveScore, phaseTimeLeft, pointerDown, pointerMove, pointerUp, reset, RESULT_MS, RESULT_SKIP_MS, update, type Game } from './game/state';
 
 const canvas = document.getElementById('c') as HTMLCanvasElement;
@@ -48,7 +49,10 @@ function boot() {
   let gamesPlayed = 0, shownDay = new Date().getDate();
   let extra: ResultExtra | null = null, cardCanvas: HTMLCanvasElement | null = null, cardName = '';
   let duel: Duel | null = null, duelLevel = 50, sight = new RivalSight();
-  let shotAt = -1e9, hurtAt = -1e9;
+  const gun = new Weapon(), title = new Title();
+  let lead = { x: 0, y: 0, ms: 0, at: -1e9 }; // the last time the player shot before the pro
+  let hurtAt = -1e9, markAt = -1e9, boomAt = -1e9, boomX = 0, boomY = 0, burstAt = 0;
+  let downs: { x: number; y: number; r: number; team: boolean; at: number }[] = []; // robots on their way down
   let combo = 0, shake = 0, slowUntil = 0, flashText = '', flashTier = 0, flashAt = -1e9;
   const facts = proFacts();
   const attractInfo = (): AttractInfo => ({ date: dateKey(), ...todayStats(), facts });
@@ -94,6 +98,14 @@ function boot() {
     }
   }
 
+  function sparks(x: number, y: number) {
+    if (reduced()) return;
+    for (let i = 0; i < 5; i++) {
+      const o = (pi = (pi + 1) % PN) * 6, a = Math.random() * 6.283, v = 200 + Math.random() * 380;
+      P[o] = x; P[o + 1] = y; P[o + 2] = Math.cos(a) * v; P[o + 3] = Math.sin(a) * v; P[o + 4] = .7; P[o + 5] = 0;
+    }
+  }
+
   /** Builds the result card canvas (also the PNG the operator can download). */
   function makeCard(d: CardData) {
     const c = document.createElement('canvas');
@@ -117,13 +129,17 @@ function boot() {
   // --- game events → sound, particles, leaderboard ---
   function drain(rematchFrom?: number) {
     for (const e of g.events) {
-      if (e === 'start') { sight = new RivalSight(); race.start(topToday(1)[0]);beat=0;shake=0; P.fill(0);lastBurst=-Infinity;flashAt=shotAt=hurtAt=-Infinity;if(rematchFrom===undefined) previous=undefined; cardCanvas = null; cardName = ""; duelLevel = loadLevel(rematchFrom); duel = createDuel(proData, dateKey(), duelLevel, (Math.random() * 2 ** 32) >>> 0); sfx.start(); rank = null; pro = null; extra = null; combo = 0; }
-      else if (e === 'phase') sfx.phase();
+      if (e === 'start') { sight = new RivalSight(); title.reset(); lead.at = -1e9; race.start(topToday(1)[0]);beat=0;shake=0; P.fill(0);lastBurst=-Infinity;flashAt=hurtAt=markAt=boomAt=-Infinity;gun.clear();downs=[];if(rematchFrom===undefined) previous=undefined; cardCanvas = null; cardName = ""; duelLevel = loadLevel(rematchFrom); duel = createDuel(proData, duelLevel, (Math.random() * 2 ** 32) >>> 0); sfx.start(); rank = null; pro = null; extra = null; combo = 0; }
+      else if (e === 'phase') {
+        sfx.phase(); gun.clear();
+        if (g.phaseIndex === 2 && g.results[1]?.accuracy > .2) { boomAt = performance.now(); shake = 16; sfx.boom(); } // enough fire on it: the drone goes down
+      }
       else if (e === 'ambush') { hurtAt = performance.now(); shake = 9; sfx.ambush(); }
       else if (e === 'hit') {
         const rt = g.phase?.reactions[g.phase.reactions.length - 1] ?? 0;
-        combo = nextCombo(combo, true);
-        if (duel && g.phase) { duelTarget(duel, g.phase.t.spawnAt); duelResolve(duel, rt); }
+        combo = nextCombo(combo, true); markAt = performance.now();
+        if (g.phase) downs.push({ x: g.phase.t.x, y: g.phase.t.y, r: g.phase.t.r, team: false, at: markAt });
+        if (duel && g.phase) { duelTarget(duel, g.phase.t.spawnAt); duelResolve(duel, rt); if (duel.last && rt < duel.last.rival) lead = { x: g.phase.t.x, y: g.phase.t.y, ms: Math.round(duel.last.rival - rt), at: markAt }; }
         if (rt > 0) { flashText = tierText(rt); flashTier = tierFor(rt).index; flashAt = performance.now(); }
         if (rt > 0 && isPerfect(rt)) { sfx.perfect(); shake = 10; slowUntil = performance.now() + 150; burst(g.px, g.py, false); burst(g.px, g.py, false); }
         else { sfx.hit(combo); shake = 4; burst(g.px, g.py, false); }
@@ -133,7 +149,7 @@ function boot() {
         combo = nextCombo(combo, false); shake = 6;
         const t = g.phase?.t;
         if (duel && t?.go && !t.alive && g.phase!.spawned > 0) { duelTarget(duel, t.spawnAt); duelResolve(duel, null); } // expired or too-early target: rival takes the round
-        if (t && !t.go && !t.alive) burst(t.x, t.y, true);
+        if (t && !t.go && !t.alive && Math.hypot(g.px - t.x, g.py - t.y) <= t.r && g.down) { burst(t.x, t.y, true); downs.push({ x: t.x, y: t.y, r: t.r, team: true, at: performance.now() }); }
       }
       else if (e === 'end') {
         const run = g.run!;
@@ -194,6 +210,8 @@ function boot() {
         if(x>=873&&x<=1198&&y>=40&&y<=94){
           face=new FaceOff(performance.now());sfx.start();return;
         }
+        const now=performance.now(), what=attractScene(now,title)===0?title.shoot(x,y,now):null;
+        if(what){title.move(x,y,now);sfx.shot();if(what==='drone')sfx.boom();else sfx.hit(1);return;} // warm-up shots do not start the game
       }
       if (e.button > 0) return; // any primary press; ignore right/middle
       canvas.setPointerCapture?.(e.pointerId);
@@ -202,11 +220,14 @@ function boot() {
       const rematch = g.mode === 'result' && rank && duel && now - g.modeAt >= RESULT_SKIP_MS &&
         now - g.modeAt < RESULT_MS && onRematch(e.clientX, e.clientY, w, h);
       if (rematch) {previous=g.run?.total;reset(g, now);}
-      if (g.mode === 'play') shotAt = performance.now();
       pointerDown(g, toFx(e.clientX), toFy(e.clientY), now);
+      if (g.phase && !g.intro && g.phase.id !== 'track') { sfx.shot(); gun.fire(performance.now(), g.px, g.py, !inWindow(g.px, g.py)); }
       drain(rematch ? duelLevel : undefined);
     });
-    canvas.addEventListener('pointermove', e => pointerMove(g, toFx(e.clientX), toFy(e.clientY), gameNow));
+    canvas.addEventListener('pointermove', e => {
+      if (g.mode === 'attract') { const k = Math.min(w / 1280, h / 720); title.move(640 + (e.clientX - w / 2) / k, 360 + (e.clientY - h / 2) / k, performance.now()); }
+      pointerMove(g, toFx(e.clientX), toFy(e.clientY), gameNow);
+    });
     const up = () => pointerUp(g);
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up);
@@ -238,13 +259,21 @@ function boot() {
     } else if (g.down) pointerUp(g);
   }
 
+  /** Shots through an open window leave no mark on the wall. */
+  const inWindow = (x: number, y: number) => WINDOWS.some(p => Math.abs(x - p.x) < WIN_W / 2 && y > p.y - WIN_TOP && y < p.y + SILL);
+
   // --- rendering ---
   function drawField(now: number, dt: number) {
     const real = performance.now(), p = g.phase, live = p && !g.intro;
     ctx.save(); ctx.translate(fx, fy); ctx.scale(fs, fs);
-    siteField(ctx);
-    // holding fire on the drone is automatic fire
-    if (live) weapon(ctx, g.px, g.py, p.id === 'track' && g.down ? now % 95 : real - shotAt, reduced());
+    if (h > 1440 * fs) { ctx.restore(); ctx.save(); ctx.globalAlpha = .4; site(ctx, w, h, real); ctx.globalAlpha = 1; ctx.translate(fx, fy); ctx.scale(fs, fs); } // tall screens: no black bars
+    siteField(ctx); gun.marks(ctx, real);
+    if (live && p.id === 'track') { // holding the button is automatic fire
+      boomX = p.t.x; boomY = p.t.y;
+      if (g.down && real - burstAt > 95) { burstAt = real; gun.fire(real, g.px, g.py, false); sfx.auto(); if (Math.hypot(g.px - p.t.x, g.py - p.t.y) <= p.t.r) sparks(g.px, g.py); }
+    }
+    downs = downs.filter(d => real - d.at < FALL_MS);
+    for (const d of downs) falling(ctx, d.x, d.y, d.r, d.team, real - d.at);
     const age=(performance.now()-lastBurst)/260;
     if(age<1 && !reduced()){
       ctx.globalAlpha=.7*(1-age);ctx.strokeStyle='#ffc27a';ctx.lineWidth=5*(1-age);
@@ -263,7 +292,8 @@ function boot() {
         ctx.beginPath(); ctx.arc(t.x, t.y, t.r + 9, -1.571, -1.571 + 6.283 * left); ctx.stroke(); ctx.globalAlpha = 1;
       }
     }
-    if (live && p.id === 'hitback') hurt(ctx, p.t.x, p.t.y, real - hurtAt, reduced());
+    if (real - boomAt < BOOM_MS) boom(ctx, boomX, boomY, real - boomAt);
+    if (live && p.id === 'hitback') hurt(ctx, p.t.x, p.t.y, p.t.r, real - hurtAt);
     if (live && duel && p.id !== 'track' && p.spawned > 0 && p.t.go) {
       if (p.t.alive) duelTarget(duel, p.t.spawnAt);
       sight.update(p.t, now, duel.rivalMs); sight.draw(ctx, now);
@@ -280,6 +310,15 @@ function boot() {
       ctx.beginPath();ctx.moveTo(P[o],P[o+1]);ctx.lineTo(P[o]+P[o+2]*.038,P[o+1]+P[o+3]*.038);ctx.stroke();
     }
     ctx.globalAlpha = 1;
+    weatherField(ctx, real);
+    if (p || g.intro) gun.draw(ctx, g.px, g.py, real, Math.min(1150, (h - fy) / fs)); // 1150: just above the lower edge of the picture
+    hitMarker(ctx, bx, by, real - markAt, combo >= 5);
+    const won = (real - lead.at) / 750;
+    if (live && duel && p.id !== 'track' && won < 1) { // the answer to "who shoots first?", right where it happened
+      ctx.save(); ctx.globalAlpha = Math.min(1, 2 * (1 - won)); ctx.font = '900 40px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 9; ctx.lineJoin = 'round'; ctx.strokeStyle = '#05080dcc'; ctx.fillStyle = TEAM;
+      const tx = Math.min(1380, Math.max(220, lead.x)), ty = (lead.y > 150 ? lead.y - 112 : lead.y + 112) - (reduced() ? 0 : 18 * won), line = `FIRST BY ${lead.ms} ms`;
+      ctx.strokeText(line, tx, ty); ctx.fillText(line, tx, ty); ctx.restore();
+    }
     ctx.restore();
   }
 
@@ -311,9 +350,9 @@ function boot() {
       }
       if(face)showdown(ctx,w,h,ts,face);
       else {
-        const scene=Math.floor(ts/6000)%4;
+        const scene=attractScene(ts,title);
         showDuelButton=scene===0 || (scene===2 && !top.length);
-        drawAttract(ctx, w, h, ts, top, info);
+        drawAttract(ctx, w, h, ts, top, info, title);
       }
     }
     else if (g.mode === 'countdown') {
@@ -321,7 +360,9 @@ function boot() {
       halo(ctx,w/2,h*.46,m*.177,reduced()?1:1-(now-g.modeAt)%1000/1000,'#2ef2ff');
       bigText(String(Math.max(1, Math.ceil((COUNTDOWN_MS - (now - g.modeAt)) / 1000))), m * 0.215, h * .46);
       bigText(duelLevel === 50 ? 'GET READY' : duelLevel === 25 ? 'REMATCH  /  HARD' : 'REMATCH  /  ELITE', m * 0.05, h / 2 + m * 0.22, '#7ff6ff');
-      if(previous!==undefined) bigText('BEAT YOUR SCORE   /   '+previous.toLocaleString('en-US'),m*.035,h*.8,'#ffd23f');
+      if(duel) bigText('PINK SIGHT = A SIMULATED PRO. SHOOT BEFORE IT DOES.', m*.034, h/2+m*.29, '#ff8fbb');
+      const since=now-g.modeAt; if(since<380&&!reduced()&&!autoplay){ctx.globalAlpha=.6*(1-since/380)**2;ctx.fillStyle='#ffe9c4';ctx.fillRect(0,0,w,h);ctx.globalAlpha=1} // the robot fires, the round begins
+      if(previous!==undefined) bigText('BEAT YOUR SCORE   /   '+previous.toLocaleString('en-US'),m*.035,h/2+m*.35,'#ffd23f');
     } else if (g.mode === 'play') {
       drawField(now, dt);
       const remaining=Math.ceil(phaseTimeLeft(g,now)/1000);
@@ -330,6 +371,8 @@ function boot() {
       pace(ctx,w,h,liveScore(g,now),race.rivalAt(g,now),race.opponent?.name,g.intro?20:remaining,ts);
       const id = PHASE_IDS[g.phaseIndex];
       if (g.intro) {
+        const band = ctx.createLinearGradient(0, 0, w, 0); band.addColorStop(0, '#04081200'); band.addColorStop(.25, '#040812d9'); band.addColorStop(.75, '#040812d9'); band.addColorStop(1, '#04081200');
+        ctx.fillStyle = band; ctx.fillRect(0, h / 2 - m * 0.13, w, m * 0.24);
         bigText(`ROUND ${g.phaseIndex + 1}/3  ${PHASES[id].name}`, m * 0.09, h / 2 - m * 0.06);
         bigText(INSTRUCTIONS[id], m * 0.045, h / 2 + m * 0.05, '#7ff6ff');
         ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -342,7 +385,7 @@ function boot() {
       if (!g.intro && duel && g.phase && g.phase.id !== 'track') {
         const t = g.phase.t;
         if (t.alive && t.go) duelTarget(duel, t.spawnAt);
-        drawDuel(ctx, w, h, { name: duel.rival.name, level: duel.rival.percentile, wins: duel.wins, losses: duel.losses, rivalMs: duel.rivalMs, elapsedMs: t.alive && t.go ? Math.max(0, now - t.spawnAt) : null, last: duel.last });
+        drawDuel(ctx, w, h, { name: duel.rival.name, wins: duel.wins, losses: duel.losses });
       }
       if (!g.intro) { drawCombo(ctx, w, h, combo); drawTierFlash(ctx, w, h, flashText, flashTier, real - flashAt); }
     } else if (g.run) {

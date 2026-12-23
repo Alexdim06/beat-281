@@ -25,7 +25,7 @@ test('a completed run becomes a pace replay, cleared with the daily ranking',asy
   const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('skyline-test:ghost-v1')!));
   expect(data.scores.length).toBe(271);expect(data.scores[0]).toBe(0);
   expect(new Set(data.scores).size).toBeGreaterThan(10);
-  await expect.poll(()=>drawn(page)).toContain('TODAY’S #1   /   '+data.name);
+  await expect.poll(async()=>(await drawn(page)).some(s=>s.endsWith(' TODAY’S #1, '+data.name))).toBe(true);
   await page.keyboard.press('Shift+Alt+KeyC');await page.keyboard.press('Shift+Alt+KeyC');
   expect(await page.evaluate(()=>localStorage.getItem('skyline-test:ghost-v1'))).toBeNull();
   expect(await page.evaluate(()=>localStorage.getItem('skyline:ghost-v1'))).toBeNull();
@@ -43,7 +43,7 @@ test('clicking the duel button mirrors the duel and restores standings on escape
 test('a round left in a hidden tab is dropped without a score',async({page})=>{
   await hookText(page);await page.goto(TARGETS.file+'?test');await page.waitForTimeout(300);
   await page.mouse.click(400,600);
-  await expect.poll(()=>drawn(page,140),{timeout:8000}).toContain('RIVAL');
+  await expect.poll(()=>drawn(page,140),{timeout:8000}).toContain('PRO');
   await page.evaluate(()=>{
     Object.defineProperty(document,'hidden',{value:true,configurable:true});
     document.dispatchEvent(new Event('visibilitychange'));

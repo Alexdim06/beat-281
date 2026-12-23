@@ -18,7 +18,7 @@ export function isMirror(d:unknown):d is Mirror{
     && pair(v.times)&&v.times.every(n=>n===null||Number.isInteger(n)&&n>=-1&&n<=1200);
 }
 export function showdown(c:Ctx,w:number,h:number,t:number,d:Mirror,audience=false){
-  site(c,w,h); c.save();c.fillStyle='#04081bbf';c.fillRect(0,0,w,h);
+  site(c,w,h,t); c.save();c.fillStyle='#04081bbf';c.fillRect(0,0,w,h);
   const u=Math.min(w/1280,h/720);
   c.translate(w/2,h/2);c.scale(u,u);
   const go=d.phase==='go', end=d.phase==='end', ready=d.phase==='ready';
@@ -52,14 +52,11 @@ export function pace(c:Ctx,w:number,h:number,you:number,ghost:number|undefined,n
     c.strokeStyle=gold;c.lineWidth=9*u;c.strokeRect(0,0,w,h);c.globalAlpha=1;
   }
   c.translate(w/2,h-27*u);c.scale(u,u);
+  const strip=c.createLinearGradient(-460,0,460,0);strip.addColorStop(0,'#04081200');strip.addColorStop(.3,'#040812b8');strip.addColorStop(.7,'#040812b8');strip.addColorStop(1,'#04081200');
+  c.fillStyle=strip;c.fillRect(-460,-17,920,34); // readable over bright puddles
   if(ghost!==undefined){
     const gap=you-ghost;
-    label(c,'TODAY’S #1   /   '+name,-355,0,18,white,306);
-    for(const [i,n] of [you,ghost].entries()){
-      c.fillStyle='#26314b';c.fillRect(-180,-12+15*i,360,9);
-      c.fillStyle=i?pink:blue;c.fillRect(-180,-12+15*i,360*n/9000,9);
-    }
-    label(c,gap===0?'LEVEL':Math.abs(gap).toLocaleString('en-US')+(gap>0?' AHEAD':' BEHIND'),294,0,22,gap>=0?blue:pink,186);
+    label(c,(gap===0?'LEVEL WITH':Math.abs(gap).toLocaleString('en-US')+(gap>0?' POINTS AHEAD OF':' POINTS BEHIND'))+' TODAY’S #1, '+name,0,0,20,gap>=0?blue:gold,900);
   }else label(c,seconds<=5?'FINAL STRETCH':'BEAT 281     /     DAILY CHALLENGE',0,0,19,seconds<=5?gold:'#a9bfdf');
   c.restore();
 }
