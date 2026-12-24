@@ -59,6 +59,21 @@ class RoundCounts(unittest.TestCase):
         self.assertEqual(result, Counter({(5, 5, False, True): 1, (5, 5, True, True): 1,
                                           (5, 4, True, True): 1}))
 
+    def test_team_only_arming_is_a_new_situation(self):
+        team_plant = {"type": "team-completed-plantBomb"}
+        result = self.counts(start(), team_plant, player_event("player-killed-player", "d1", "defender"), winner(), END)
+        self.assertEqual(result, Counter({(5, 5, False, True): 1, (5, 5, True, True): 1,
+                                          (5, 4, True, True): 1}))
+
+    def test_player_and_team_arming_count_once_in_either_order(self):
+        team_plant = {"type": "team-completed-plantBomb"}
+        for first, second in ((PLANT, team_plant), (team_plant, PLANT)):
+            with self.subTest(first=first["type"]):
+                result = self.counts(start(), first, player_event("player-killed-player", "d1", "defender"),
+                                     second, winner(), END)
+                self.assertEqual(result, Counter({(5, 5, False, True): 1, (5, 5, True, True): 1,
+                                                  (5, 4, True, True): 1}))
+
     def test_duplicate_deaths_and_revives_do_not_change_counts(self):
         kill = player_event("player-killed-player", "d1", "defender")
         revive = player_event("player-revived-player", "d1", "defender")
@@ -85,6 +100,25 @@ class RoundCounts(unittest.TestCase):
 
 
 class Output(unittest.TestCase):
+    def test_source_uses_filtered_series_years(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            (root / "val").mkdir()
+            lines = [env(event) for _ in range(300) for event in (start(), winner(), END)]
+            (root / "val" / "invented.jsonl").write_text("\n".join(lines), encoding="utf-8")
+            out = root / "out.json"
+            for years, expected in ((["2025"], "2025"), (["2025", "2024"], "2024-25")):
+                with self.subTest(years=years):
+                    with (root / "val" / "series.csv").open("w", newline="") as f:
+                        w = csv.writer(f)
+                        w.writerow(["event", "file", "scheduled_start"])
+                        for year in years:
+                            w.writerow(["SYNTHETIC VCT", "val/invented.jsonl", f"{year}-01-01"])
+                        w.writerow(["OTHER", "val/invented.jsonl", "2026-01-01"])
+                    calls.main(["--data-dir", d, "--out", str(out), "--workers", "1"])
+                    result = json.loads(out.read_text(encoding="utf-8"))
+                    self.assertEqual(result["source"], f"pro tier-1 matches {expected} (GRID)")
+
     def test_comparison_reports_below_threshold_without_adding_a_row(self):
         counts = Counter({(2, 2, True, True): 300, (1, 1, False, True): 2,
                           (1, 1, False, False): 3})

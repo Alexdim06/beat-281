@@ -21,7 +21,7 @@ ROW_KEYS = {"attackers", "defenders", "armed", "n", "winPct"}
 DEATHS = {"player-killed-player", "player-teamkilled-player", "player-selfkilled-player"}
 REVIVES = {"player-revived-player", "player-selfrevived-player"}
 RELEVANT = re.compile('"(?:game-started-round|game-ended-round|series-started-game|team-won-round|'
-                      'player-completed-plantBomb|player-(?:killed|teamkilled|selfkilled|revived|selfrevived)-player)"')
+                      '(?:player|team)-completed-plantBomb|player-(?:killed|teamkilled|selfkilled|revived|selfrevived)-player)"')
 
 
 def series_counts(lines, valid_games: set[str] | None = None) -> Counter:
@@ -83,7 +83,7 @@ def series_counts(lines, valid_games: set[str] | None = None) -> Counter:
                 if player in dead:
                     del dead[player]
                     remember()
-            elif active and typ == "player-completed-plantBomb":
+            elif active and not armed and typ in ("player-completed-plantBomb", "team-completed-plantBomb"):
                 armed = True
                 remember()
             elif active and typ == "team-won-round":
@@ -174,7 +174,10 @@ def main(argv: list[str] | None = None) -> int:
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
         for result in pool.map(count_file, ((p, valid_games) for p in paths)):
             counts.update(result)
-    out = build_output(counts, "GRID pro tier-1 matches")
+    years = sorted({(r.get("scheduled_start") or "")[:4] for r in rows} - {""})
+    span = f"{years[0]}-{years[-1][2:]}" if len(years) > 1 else (years[0] if years else "")
+    source = f"pro tier-1 matches {span} (GRID)".replace("  ", " ")
+    out = build_output(counts, source)
     Path(args.out).write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     print(f"wrote {args.out}: {len(out['situations'])} situations from {len(paths)} series", file=sys.stderr)
     for line in requested_comparisons(counts):

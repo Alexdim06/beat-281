@@ -9,7 +9,7 @@ A booth game in TypeScript and Canvas, built into one HTML file that runs with n
 4. **Say when I am wrong.** If something in the request does not match the code, stop and tell me instead of quietly fixing it.
 
 ## Code
-- Files in `app/game` are pure. Time comes in as `now` in milliseconds, chance comes from the seeded `Rng`. No `Date.now()`, no `Math.random()`, no DOM.
+- New files in `app/game` are pure. Time comes in as `now` in milliseconds, chance comes from the seeded `Rng`. No `Date.now()`, no `Math.random()`, no DOM. Two older places are allowed exceptions: the default date in `daily.ts`, and `championship.ts`, which also stores the ghost.
 - The field is 1600 x 900. Drawing lives in `app/stand`, wiring in `app/main.ts`.
 - No new dependencies. No network calls. Reuse what is already there.
 - Keep the text on screen short, in English, and readable from two metres.
