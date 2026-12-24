@@ -12,6 +12,7 @@ export interface RunResult {
   callsign: string;       // auto-generated, e.g. "NEON-FOX-42" (no keyboard at the booth)
   total: number;
   phases: PhaseResult[];
+  callPoints?: number;    // absent from older result fixtures
   medianReactionMs: number;
   startedAt: number;      // epoch ms
   endedAt: number;

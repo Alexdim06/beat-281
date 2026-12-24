@@ -6,13 +6,14 @@
 
 [![Beat 281: they shoot first, can you hit back? Play it in the browser](assets/video-cover.png)](https://alexdim06.github.io/beat-281/)
 
-**They shoot first. How fast do you hit back?** Beat 281 is a 70-second shooting game for an event booth: one mouse, no login, one offline HTML file. A robot leans out of a window and fires at you. Your answer is timed and raced against the median professional: **281 ms**.
+**They shoot first. How fast do you hit back?** Beat 281 is a roughly 90-second booth game: one mouse, no login, one offline HTML file. A robot leans out of a window and fires at you. Your answer is timed and raced against the median professional: **281 ms**.
 
 | Round | What you do | What it feels like |
 | --- | --- | --- |
 | **1. Entry** | Shoot every hostile in fifteen windows | A pink sight, the simulated pro, races you to each one |
 | **2. Drone** | Hold the button and stay on the drone | Smooth aim, until it blows up |
 | **3. Hit Back** | They shoot first. You answer. Spare the blue team | The 281 ms question |
+| **The Call** | Choose the true percentage in three pro-round situations | Read the game |
 
 **Why 281 ms?** In GRID match data I measured the time from a pro taking a hit to that pro's first hit back on the same enemy. Across 8,915 exchanges the median is 281 ms. It is a target to have fun with, not a lab test.
 
@@ -40,7 +41,7 @@
 
 ## How it works
 
-**Scoring.** Each round lasts 20 s and is worth up to 3,000 points, from speed and accuracy. In Hit Back, shooting a blue teammate costs 250 points and a stray shot costs 50. Hits under 100 ms count as anticipation or a script: no points, and not recorded as a reaction (`MIN_REACTION_MS` in `app/game/scoring.ts`).
+**Scoring.** Each round lasts 20 s and is worth up to 3,000 points, from speed and accuracy. The Call adds up to 900 points, for a maximum of 9,900. In Hit Back, shooting a blue teammate costs 250 points and a stray shot costs 50. Hits under 100 ms count as anticipation or a script: no points, and not recorded as a reaction (`MIN_REACTION_MS` in `app/game/scoring.ts`).
 
 **Hit Back.** A hostile appears in one of nine windows near the centre and fires at that same moment. The wait before it is 0.7 to 2 seconds, shortening a little as the round goes on, so the shot has to surprise you. A quarter of the figures are on your team and must be left alone. The time shown on the result is the median of these answers only, because this is the round that asks the same kind of question as the match data (`app/game/phases.ts`, [test](app/game/hitback.test.ts)).
 

@@ -2,7 +2,8 @@ import {Race,FaceOff} from './game/championship';
 import {pace,showdown} from './stand/showdown';
 import { RivalSight } from './stand/rival';
 import { Title } from './stand/title';
-import { relay } from './stand/spectator';
+import { callView, relay } from './stand/spectator';
+import { drawCall, drawCallIntro } from './stand/call';
 import { reduced, halo } from './stand/arena';
 import { boom, BOOM_MS, falling, FALL_MS, hitMarker, HOSTILE, hurt, site, siteField, SILL, TEAM, Weapon, weatherField, WIN_TOP, WIN_W } from './stand/site';
 import { boothStats, showStats } from './stand/operator';
@@ -220,8 +221,9 @@ function boot() {
       const rematch = g.mode === 'result' && rank && duel && now - g.modeAt >= RESULT_SKIP_MS &&
         now - g.modeAt < RESULT_MS && onRematch(e.clientX, e.clientY, w, h);
       if (rematch) {previous=g.run?.total;reset(g, now);}
-      pointerDown(g, toFx(e.clientX), toFy(e.clientY), now);
-      if (g.phase && !g.intro && g.phase.id !== 'track') { sfx.shot(); gun.fire(performance.now(), g.px, g.py, !inWindow(g.px, g.py)); }
+      const x = g.mode === 'play' && g.phaseIndex === 3 ? Math.max(0, Math.min(FIELD_W - 1, toFx(e.clientX))) : toFx(e.clientX);
+      pointerDown(g, x, toFy(e.clientY), now);
+      if (g.phaseIndex < 3 && g.phase && !g.intro && g.phase.id !== 'track') { sfx.shot(); gun.fire(performance.now(), g.px, g.py, !inWindow(g.px, g.py)); }
       drain(rematch ? duelLevel : undefined);
     });
     canvas.addEventListener('pointermove', e => {
@@ -245,6 +247,12 @@ function boot() {
     const p = g.phase;
     if (g.mode === 'attract') { pointerDown(g, FIELD_W / 2, FIELD_H / 2, now); pointerUp(g); }
     else if (g.mode === 'result') { if (now - g.modeAt >= RESULT_SKIP_MS) { pointerDown(g, 0, 0, now); pointerUp(g); } }
+    else if (g.mode === 'play' && g.call && !g.intro) {
+      if (g.down) pointerUp(g);
+      if (g.call.phase === 'open' && now - g.call.startedAt >= 300) {
+        pointerDown(g, 400, FIELD_H / 2, now); pointerUp(g);
+      }
+    }
     else if (g.mode === 'play' && p && !g.intro) {
       if (p.id === 'track') {
         pointerMove(g, p.t.x + 20, p.t.y, now);
@@ -363,6 +371,10 @@ function boot() {
       if(duel) bigText('PINK SIGHT = A SIMULATED PRO. SHOOT BEFORE IT DOES.', m*.034, h/2+m*.29, '#ff8fbb');
       const since=now-g.modeAt; if(since<380&&!reduced()&&!autoplay){ctx.globalAlpha=.6*(1-since/380)**2;ctx.fillStyle='#ffe9c4';ctx.fillRect(0,0,w,h);ctx.globalAlpha=1} // the robot fires, the round begins
       if(previous!==undefined) bigText('BEAT YOUR SCORE   /   '+previous.toLocaleString('en-US'),m*.035,h/2+m*.35,'#ffd23f');
+    } else if (g.mode === 'play' && g.phaseIndex === PHASE_IDS.length) {
+      const view = g.call && callView(g.call, now);
+      if (g.intro || !view) drawCallIntro(ctx, w, h, real);
+      else drawCall(ctx, w, h, view, real, false, liveScore(g, now), race.rivalAt(g, now));
     } else if (g.mode === 'play') {
       drawField(now, dt);
       const remaining=Math.ceil(phaseTimeLeft(g,now)/1000);

@@ -9,7 +9,7 @@ export type Ghost = {day:string; name:string; at:number; scores:number[]};
 export function matches(trace:Ghost|null,leader:LeaderboardEntry|undefined,day:string):trace is Ghost {
   return !!leader && !!trace && trace.day===day && trace.name===leader.callsign && trace.at===leader.at
     && Array.isArray(trace.scores) && trace.scores.length===LENGTH && trace.scores[LENGTH-1]===leader.total
-    && trace.scores.every(value=>Number.isInteger(value)&&value>=0&&value<=9000);
+    && trace.scores.every(value=>Number.isInteger(value)&&value>=0&&value<=9900);
 }
 export class Race {
   private key:string;

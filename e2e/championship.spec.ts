@@ -23,7 +23,7 @@ test('a completed run becomes a pace replay, cleared with the daily ranking',asy
   await hookText(page);await page.goto(TARGETS.file+'?autoplay&speed=14');
   await expect.poll(()=>page.evaluate(()=>localStorage.getItem('skyline-test:ghost-v1')),{timeout:10000}).toBeTruthy();
   const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('skyline-test:ghost-v1')!));
-  expect(data.scores.length).toBe(271);expect(data.scores[0]).toBe(0);
+  expect(data.scores.length).toBe(345);expect(data.scores[0]).toBe(0);
   expect(new Set(data.scores).size).toBeGreaterThan(10);
   await expect.poll(async()=>(await drawn(page)).some(s=>s.endsWith(' TODAY’S #1, '+data.name))).toBe(true);
   await page.keyboard.press('Shift+Alt+KeyC');await page.keyboard.press('Shift+Alt+KeyC');

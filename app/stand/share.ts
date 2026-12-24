@@ -13,7 +13,7 @@ export function parseScore(hash: string): CardData | null {
   if (!match) return null;
   const [,callsign,points,title,time,date] = match;
   const total = Number(points), medianMs = Number(time);
-  if (total > 9000 || !RANKS.some(t => t === title) || (medianMs && medianMs < 100)
+  if (total > 9900 || !RANKS.some(t => t === title) || (medianMs && medianMs < 100)
     || !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0,10) !== date) return null;
   const comparison = medianMs ? compareToPros(medianMs) : null;
   return { callsign,total,title,medianMs,date,qr:null,proText:comparison ? proLine(comparison) : 'No benchmark available' };

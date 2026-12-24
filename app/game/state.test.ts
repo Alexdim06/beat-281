@@ -27,7 +27,7 @@ function run(g: Game, from: number, to: number, bot: 'perfect' | 'idle' | 'spam'
 
 describe('state machine', () => {
   it('session is well under 3 minutes', () => {
-    expect(SESSION_MS).toBeLessThan(80000);
+    expect(SESSION_MS).toBeLessThan(90000);
   });
 
   it('full run: attract → countdown → play → result → attract', () => {

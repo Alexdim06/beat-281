@@ -137,7 +137,7 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
       const sx=PLAY.x-120+(t%2600)/1300*(PLAY.w+240);ctx.fillStyle='#ffffff38';ctx.beginPath();ctx.moveTo(sx,PLAY.y);ctx.lineTo(sx+46,PLAY.y);ctx.lineTo(sx+12,PLAY.y+PLAY.h);ctx.lineTo(sx-34,PLAY.y+PLAY.h);ctx.fill();ctx.restore();
     }
     text(ctx,touch?'TAP TO PLAY SOLO':'CLICK TO PLAY SOLO',345,565,31,'#09051b','center',900,0,500);
-    text(ctx,(touch?'BEST WITH A MOUSE':'ONE MOUSE')+'    /    3 DRILLS    /    ~70 SEC',78,641,22,C.white,'left',800);
+    text(ctx,(touch?'BEST WITH A MOUSE':'ONE MOUSE')+'    /    3 DRILLS + THE CALL    /    ~90 SEC',78,641,22,C.white,'left',800);
     ctx.fillStyle='#060e21d9';ctx.beginPath();ctx.roundRect(873,102,325,36,8);ctx.fill();
     text(ctx,title.hits?'WARM-UP HITS   '+title.hits:'WARM UP: SHOOT THE DRONE',1035,121,19,title.hits?C.gold:C.white,'center',850,0,305);
     ctx.restore();
@@ -169,7 +169,7 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
     text(ctx, facts[(Math.floor(t / (ATTRACT_CARD_MS * ATTRACT_CARDS)) * 2) % Math.max(1, facts.length)] ?? 'Real pro reaction data inside.', w / 2, mid + 20 * u, 56 * u, C.white, 'center', 800, 0, pw * 0.9);
   } else if (idx === 2) {
     text(ctx, 'BEAT THE PROS', w / 2, mid - 40 * u, 110 * u, C.pink, 'center', 900, 24 * u, pw * 0.9);
-    text(ctx, facts[2] ?? '3 drills. About 70 seconds.', w / 2, mid + 70 * u, 40 * u, C.white, 'center', 700, 0, pw * 0.92);
+    text(ctx, facts[2] ?? '3 drills and The Call. About 90 seconds.', w / 2, mid + 70 * u, 40 * u, C.white, 'center', 700, 0, pw * 0.92);
   } else {
     const cx = w / 2 - 200 * u, nx = w / 2 + 200 * u;
     const body = (x: number, kind: TargetKind) => { ctx.save(); ctx.beginPath(); ctx.rect(x - 130 * u, py + 6 * u, 260 * u, mid - py + 74 * u); ctx.clip(); drawTarget(ctx, x, mid - 26 * u, 82 * u, kind, t); ctx.restore(); };
@@ -183,7 +183,7 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
   ctx.globalAlpha = 0.45 + 0.55 * pulse;
   text(ctx, 'CLICK TO START', w / 2, h * 0.865, 60 * u, C.pink, 'center', 900, 24 * u, w * 0.9);
   ctx.globalAlpha = 1;
-  const sub = info && info.games > 0 ? `TODAY'S BEST ${info.best.toLocaleString('en-US')}  ·  ${info.games} ${info.games === 1 ? 'SCORE' : 'SCORES'} SAVED` : '3 DRILLS · ABOUT 70 SEC · ONE MOUSE';
+  const sub = info && info.games > 0 ? `TODAY'S BEST ${info.best.toLocaleString('en-US')}  ·  ${info.games} ${info.games === 1 ? 'SCORE' : 'SCORES'} SAVED` : '3 DRILLS + THE CALL · ABOUT 90 SEC · ONE MOUSE';
   text(ctx, sub, w / 2, h * 0.93, 28 * u, C.white, 'center', 700, 0, w * 0.9);
   footer(ctx, w, h, u);
 }
@@ -334,14 +334,20 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
     const gap = x.best - run.total;
     label(`${x.games} ${x.games === 1 ? 'SCORE' : 'SCORES'} SAVED   /   ${gap > 0 ? gap.toLocaleString('en-US') + ' PTS TO TIE THE LEADER' : rank === 1 ? 'DAILY LEADER' : 'TIED ON POINTS'}   /   UNOFFICIAL ENTRY`, .977, 17, C.white, 680);
   }
-  const cw = 376*u, py = h*.417;
+  const hasCall = run.callPoints !== undefined, cw = (hasCall ? 282 : 376)*u, py = h*.417;
   run.phases.forEach((p,i) => {
-    const cx = center + (i-1)*cw;
+    const cx = center + (i-(hasCall ? 1.5 : 1))*cw;
     panel(ctx,cx-cw/2+8*u,py,cw-16*u,108*u,u,i===1 ? C.pink : C.cyan);
     text(ctx,PHASES[p.id].name,cx,py+23*u,21*u,C.white,'center',800);
     text(ctx,p.score.toLocaleString('en-US')+' pts',cx,py+60*u,38*u,C.white,'center',900);
     text(ctx,Math.round(p.accuracy*100)+(p.id==='track'?'% on target':'% accuracy'),cx,py+91*u,17*u,C.cyan,'center',600);
   });
+  if (hasCall) {
+    const cx = center + 1.5*cw;
+    panel(ctx,cx-cw/2+8*u,py,cw-16*u,108*u,u,C.gold);
+    text(ctx,'THE CALL',cx,py+24*u,26*u,C.white,'center',800);
+    text(ctx,run.callPoints!.toLocaleString('en-US')+' pts',cx,py+68*u,38*u,C.gold,'center',900);
+  }
   const ghost=x?.ghostTotal;
   const outcome=ghost===undefined?'':run.total===ghost?'TIED WITH #1':run.total>ghost?'BEAT #1 BY '+(run.total-ghost):'#1 LED BY '+(ghost-run.total);
   const flick=x?.verdict?.split(' | ')[0]??'';
@@ -411,7 +417,7 @@ export function drawBoard(ctx: Ctx, w: number, h: number, t: number, top: Leader
   else {
     text(ctx,'SET THE FIRST SCORE',w/2,py+ph*.28,55*u,C.white,'center',900);
     text(ctx,targetMs()?'BEAT '+targetMs()+' ms':'BEAT 281',w/2,py+ph*.51,92*u,C.cyan,'center',900,14*u);
-    text(ctx,'ONE MOUSE    /    THREE DRILLS    /    ~70 SEC',w/2,py+ph*.75,30*u,C.gold);
+    text(ctx,'ONE MOUSE    /    THREE DRILLS + THE CALL    /    ~90 SEC',w/2,py+ph*.75,30*u,C.gold);
   }
   footer(ctx, w, h, u);
 }

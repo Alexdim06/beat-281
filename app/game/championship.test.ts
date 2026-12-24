@@ -42,7 +42,7 @@ describe('ghost integrity',()=>{
    expect(matches(trace,{...lead,total:7100},trace.day)).toBe(false);
  });
  it('rejects an incomplete or invalid score stream',()=>{
-   for (const scores of [[],[1,2],[-1,...trace.scores.slice(1)],[9001,...trace.scores.slice(1)]]){
+   for (const scores of [[],[1,2],[-1,...trace.scores.slice(1)],[9901,...trace.scores.slice(1)]]){
      expect(matches({...trace,scores},lead,trace.day)).toBe(false);
    }
  });
