@@ -8,11 +8,11 @@ import { mulberry32, type Rng } from './rng';
 import { medianReactionMs, totalScore } from './scoring';
 
 export type Mode = 'attract' | 'countdown' | 'play' | 'result';
-export type GameEvent = 'start' | 'phase' | 'hit' | 'miss' | 'ambush' | 'end';
+export type GameEvent = 'start' | 'phase' | 'hit' | 'miss' | 'ambush' | 'call-right' | 'call-wrong' | 'end';
 export const COUNTDOWN_MS = 3000, INTRO_MS = 1500, RESULT_MS = 15000, RESULT_SKIP_MS = 3000, IDLE_MS = 20000;
 export const SESSION_MS = COUNTDOWN_MS + PHASE_IDS.length * (INTRO_MS + PHASE_MS) + INTRO_MS + CALL_MS;
 
-export type GameRunResult = RunResult & { callPoints: number };
+export type GameRunResult = RunResult & { callPoints: number; callRight: number };
 
 export interface GameDeps {
   seed: () => number;
@@ -52,7 +52,7 @@ function finish(g: Game, now: number) {
   const phases = g.results;
   const callPoints = g.call?.points ?? 0;
   g.run = {
-    callsign: makeCallsign(g.nameRng), total: totalScore(phases) + callPoints, phases, callPoints,
+    callsign: makeCallsign(g.nameRng), total: totalScore(phases) + callPoints, phases, callPoints, callRight: g.call?.correctCount ?? 0,
     medianReactionMs: medianReactionMs(phases),
     startedAt: g.deps.epoch(g.startNow), endedAt: g.deps.epoch(now),
   };
@@ -116,7 +116,11 @@ export function pointerDown(g: Game, x: number, y: number, now: number): void {
     if (g.phaseIndex === PHASE_IDS.length || (g.phaseIndex === PHASE_IDS.length - 1 &&
         (g.phase ? isOver(g.phase, now) : g.intro && now >= g.introUntil + PHASE_MS))) {
       update(g, now);
-      if (g.mode === 'play' && g.call && Number.isFinite(x)) pressCall(g.call, Math.max(0, Math.min(1599, x)), now);
+      if (g.mode === 'play' && g.call && Number.isFinite(x)) {
+        const call = g.call, before = call.chosen;
+        pressCall(call, Math.max(0, Math.min(1599, x)), now);
+        if (before === null && call.chosen !== null) g.events.push(call.chosen === call.answer ? 'call-right' : 'call-wrong');
+      }
       return;
     }
     if (!g.phase || g.intro) return;

@@ -13,6 +13,7 @@ export interface RunResult {
   total: number;
   phases: PhaseResult[];
   callPoints?: number;    // absent from older result fixtures
+  callRight?: number;
   medianReactionMs: number;
   startedAt: number;      // epoch ms
   endedAt: number;

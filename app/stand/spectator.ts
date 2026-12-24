@@ -7,6 +7,7 @@ export type CallView = {
   situation: { attackers:number; defenders:number; armed:boolean; n?:number };
   left:number; right:number; phase:'open'|'answer'; index:number;
   chosen:CallSide|null; answer:CallSide|null; timeLeft:number;
+  award?:number;
 };
 export type Feed = { ghost?:number; name?:string; stage: number; score: number; combo: number; seconds: number; call?:CallView };
 const object = (v:unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -15,7 +16,7 @@ const int = (v:unknown, min:number, max:number) => Number.isSafeInteger(v) && (v
 const side = (v:unknown) => v === 'left' || v === 'right';
 
 function validCall(v:unknown): v is CallView {
-  if (!object(v) || !keys(v, ['situation','left','right','phase','index','chosen','answer','timeLeft'])) return false;
+  if (!object(v) || !keys(v, ['situation','left','right','phase','index','chosen','answer','timeLeft','award'])) return false;
   const s = v.situation;
   if (!object(s) || !keys(s, ['attackers','defenders','armed','n']) ||
       !int(s.attackers,1,5) || !int(s.defenders,1,5) || typeof s.armed !== 'boolean' ||
@@ -23,8 +24,9 @@ function validCall(v:unknown): v is CallView {
   if (typeof v.left !== 'number' || !Number.isFinite(v.left) || v.left < 0 || v.left > 100 ||
       typeof v.right !== 'number' || !Number.isFinite(v.right) || v.right < 0 || v.right > 100 || v.left === v.right ||
       !int(v.index,0,2) || typeof v.timeLeft !== 'number' || !Number.isFinite(v.timeLeft) || v.timeLeft < 0) return false;
-  if (v.phase === 'open') return v.chosen === null && v.answer === null && v.timeLeft <= 4000;
-  return v.phase === 'answer' && (v.chosen === null || side(v.chosen)) && side(v.answer) && v.timeLeft <= CALL_MS/3;
+  if (v.phase === 'open') return v.chosen === null && v.answer === null && v.award === undefined && v.timeLeft <= 4000;
+  return v.phase === 'answer' && (v.chosen === null || side(v.chosen)) && side(v.answer) && v.timeLeft <= CALL_MS/3 &&
+    (v.award === undefined || (v.chosen === v.answer && int(v.award,200,300)));
 }
 
 export function validFeed(v: unknown): v is Feed {
@@ -53,7 +55,8 @@ export function callView(call:CallState, now:number):CallView | undefined {
   return {situation:{attackers,defenders,armed,...(n === undefined ? {} : {n})},
     left:call.left,right:call.right,phase:call.phase,index:call.index,
     chosen:call.phase === 'open' ? null : call.chosen,answer:call.phase === 'open' ? null : call.answer,
-    timeLeft:Math.max(0,call.timeLeft-Math.max(0,now-call.lastNow))};
+    timeLeft:Math.max(0,call.timeLeft-Math.max(0,now-call.lastNow)),
+    ...(call.phase === 'answer' && call.award ? {award:call.award} : {})};
 }
 
 // Volatile display only. Messages never enter the ranking or operator totals.

@@ -136,6 +136,8 @@ function boot() {
         if (g.phaseIndex === 2 && g.results[1]?.accuracy > .2) { boomAt = performance.now(); shake = 16; sfx.boom(); } // enough fire on it: the drone goes down
       }
       else if (e === 'ambush') { hurtAt = performance.now(); shake = 9; sfx.ambush(); }
+      else if (e === 'call-right') sfx.perfect();
+      else if (e === 'call-wrong') sfx.miss();
       else if (e === 'hit') {
         const rt = g.phase?.reactions[g.phase.reactions.length - 1] ?? 0;
         combo = nextCombo(combo, true); markAt = performance.now();

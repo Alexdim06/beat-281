@@ -50,7 +50,7 @@ describe('THE CALL drawing', () => {
       expect(textOf(player.text, `${state.left}%`)?.color).toBe('#eaf6ff');
       expect(textOf(player.text, `${state.right}%`)?.color).toBe('#eaf6ff');
       expect(textOf(crowd.text, 'SHOUT IT: LEFT OR RIGHT?')).toBeDefined();
-      expect(crowd.text.some(t => t.value.startsWith('TRUE'))).toBe(false);
+      expect(crowd.text.some(t => t.value.startsWith('COUNTED IN'))).toBe(false);
       expect(player.rects).toContainEqual({ x: 30, y: 875, w: 1540, h: 8 });
       const correct = state.left === situation.winPct ? 'left' : 'right';
       if (i < 2) pressCall(state, (i === 0 ? correct : correct === 'left' ? 'right' : 'left') === 'left' ? 100 : 1500, start + 300);
@@ -61,8 +61,8 @@ describe('THE CALL drawing', () => {
       drawCall(shown.c, 1600, 900, revealed, start + 4000);
       drawCall(audience.c, 1600, 900, revealed, start + 4000, true);
       expect(textOf(shown.text, `${situation.winPct}%`)?.color).toBe('#39ff88');
-      expect(textOf(shown.text, `TRUE IN ${situation.n} PRO ROUNDS`)).toBeDefined();
-      expect(textOf(audience.text, 'SHOUT IT: LEFT OR RIGHT?')).toBeDefined();
+      expect(textOf(shown.text, `COUNTED IN ${situation.n} PRO ROUNDS`)).toBeDefined();
+      expect(textOf(audience.text, 'SHOUT IT: LEFT OR RIGHT?')).toBeUndefined();
       if (i === 1) expect(textOf(shown.text, `${state.chosen === 'left' ? state.left : state.right}%`)?.color).toBe('#ff4d4d');
       if (i === 2) expect(textOf(shown.text, 'NO ANSWER')).toBeDefined();
       expect([...player.text, ...crowd.text, ...shown.text, ...audience.text].every(t => t.size >= 26)).toBe(true);
@@ -86,7 +86,19 @@ describe('THE CALL drawing', () => {
     expect(shot.rects).toContainEqual({ x: 30, y: 875, w: 0, h: 8 });
     const reveal = canvas();
     drawCall(reveal.c, 1600, 900, { ...base, situation: { attackers: 1, defenders: 1, armed: false }, phase: 'answer', answer: 'left' }, 0);
-    expect(reveal.text.some(t => t.value.startsWith('TRUE IN'))).toBe(false);
+    expect(reveal.text.some(t => t.value.startsWith('COUNTED IN'))).toBe(false);
+  });
+
+  it('centers team labels over forty-unit ledges with a raised top and edge light', () => {
+    const shot = canvas();
+    drawCall(shot.c, 1600, 900, base, 0);
+    expect(textOf(shot.text, 'ATTACKERS')?.x).toBe(400);
+    expect(textOf(shot.text, 'DEFENDERS')?.x).toBe(1200);
+    for (const x of [120, 920]) {
+      expect(shot.rects).toContainEqual({ x, y: 405, w: 560, h: 40 });
+      expect(shot.rects).toContainEqual({ x, y: 409, w: 560, h: 8 });
+      expect(shot.rects).toContainEqual({ x, y: 405, w: 560, h: 4 });
+    }
   });
 
   it('keeps the reveal still under reduced motion and draws a readable intro', () => {

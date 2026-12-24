@@ -23,13 +23,13 @@ test('a visitor plays the three calls and the crowd sees the same reveal', async
     await expect.poll(() => drawn(page)).toContain(situation);
     await expect.poll(() => drawn(board)).toContain(situation);
     await expect.poll(() => drawn(board)).toContain('SHOUT IT: LEFT OR RIGHT?');
-    expect((await drawn(board)).some(s => s.startsWith('TRUE IN '))).toBe(false);
+    expect((await drawn(board)).some(s => s.startsWith('COUNTED IN '))).toBe(false);
     await page.mouse.click(i === 1 ? 1790 : 10, 360);
     await expect.poll(() => page.evaluate(() => (window as any).__skyline.game.call?.chosen))
       .toBe(i === 1 ? 'right' : 'left');
     await expect.poll(() => drawn(board)).toContain(`${call.left}%`);
     await expect.poll(() => drawn(board)).toContain(`${call.right}%`);
-    await expect.poll(() => drawn(board)).toEqual(expect.arrayContaining([expect.stringMatching(/^TRUE IN /)]));
+    await expect.poll(() => drawn(board)).toEqual(expect.arrayContaining([expect.stringMatching(/^COUNTED IN /)]));
   }
   await expect.poll(() => page.evaluate(() => (window as any).__skyline.state), { timeout: 8000 }).toBe('result');
   const run = await page.evaluate(() => (window as any).__skyline.game.run);

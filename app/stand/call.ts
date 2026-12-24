@@ -9,6 +9,7 @@ export interface CallView {
   left: number; right: number;
   phase: 'open' | 'answer'; index: number;
   chosen: Side | null; answer: Side | null; timeLeft: number;
+  award?: number;
 }
 
 const FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
@@ -27,6 +28,37 @@ function field(c: Ctx, w: number, h: number, now: number): void {
   c.fillStyle = '#030717c9'; c.fillRect(0, 0, w, h);
   const scale = Math.min(w / 1600, h / 900);
   c.translate(w / 2, h / 2); c.scale(scale, scale); c.translate(-800, -450);
+}
+
+function team(c: Ctx, count: number, left: boolean, now: number): void {
+  for (let i = 0; i < 5; i++) {
+    const x = left ? 190 + i * 112 : 1410 - i * 112;
+    if (i < count) {
+      c.save(); c.beginPath(); c.rect(x - 56, 265, 112, 140); c.clip();
+      if (!left && !flipped(x, 355, 48)) { c.translate(2 * x, 0); c.scale(-1, 1); }
+      figure(c, x, 355, 48, left, reduced() ? 0 : now);
+      c.restore();
+    } else {
+      c.save(); c.strokeStyle = left ? '#2ef2ff45' : '#ff9a5445'; c.lineWidth = 3;
+      c.beginPath(); c.arc(x, 316, 20, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.roundRect(x - 31, 342, 62, 63, 18); c.stroke(); c.restore();
+    }
+  }
+  const x = left ? 120 : 920;
+  c.fillStyle = '#0a101d'; c.fillRect(x, 405, 560, 40);
+  c.fillStyle = '#1b2837'; c.fillRect(x, 409, 560, 8);
+  c.fillStyle = left ? CYAN : '#ff9a54'; c.fillRect(x, 405, 560, 4);
+}
+
+function device(c: Ctx, armed: boolean, now: number): void {
+  c.fillStyle = armed ? '#705514' : '#17212d'; c.fillRect(765, 313, 70, 88);
+  c.fillStyle = armed ? GOLD : '#34414d'; c.fillRect(773, 321, 54, 6);
+  c.fillStyle = '#0b111c'; c.fillRect(773, 334, 54, 48);
+  c.save();
+  c.globalAlpha = armed && !reduced() ? .7 + .25 * Math.sin(now / 850) : 1;
+  c.fillStyle = armed ? GOLD : '#28343e'; c.fillRect(783, 345, 34, 26);
+  c.restore();
+  c.fillStyle = armed ? GOLD : '#34414d'; c.fillRect(779, 390, 42, 4);
 }
 
 /** Full-screen introduction; `now` is the animation clock in milliseconds. */
@@ -48,27 +80,16 @@ export function drawCall(c: Ctx, w: number, h: number, view: CallView, now: numb
   label(c, `${attackers} AGAINST ${defenders}`, 800, 120, 76, WHITE);
   label(c, armed ? 'THE DEVICE IS ARMED' : 'DEVICE NOT ARMED', 800, 185, 32, armed ? GOLD : DIM);
 
-  label(c, 'ATTACKERS', 360, 250, 28, CYAN);
-  label(c, 'DEFENDERS', 1240, 250, 28, '#ff9a54');
-  for (let i = 0; i < attackers; i++) figure(c, 136 + i * 112, 355, 28, true, reduced() ? 0 : now);
-  for (let i = 0; i < defenders; i++) {
-    const x = 1464 - i * 112;
-    c.save();
-    if (!flipped(x, 355, 28)) { c.translate(2 * x, 0); c.scale(-1, 1); }
-    figure(c, x, 355, 28, false, reduced() ? 0 : now);
-    c.restore();
-  }
-  c.lineWidth = 6;
-  for (const [x, direction, color] of [[700, 1, CYAN], [900, -1, '#ff9a54']] as const) {
-    c.strokeStyle = color; c.beginPath(); c.moveTo(x - 30 * direction, 355);
-    c.lineTo(x + 30 * direction, 355); c.lineTo(x + 10 * direction, 335);
-    c.moveTo(x + 30 * direction, 355); c.lineTo(x + 10 * direction, 375); c.stroke();
-  }
+  label(c, 'ATTACKERS', 400, 250, 28, CYAN);
+  label(c, 'DEFENDERS', 1200, 250, 28, '#ff9a54');
+  team(c, attackers, true, now);
+  team(c, defenders, false, now);
+  device(c, armed, now);
 
   label(c, `HOW OFTEN ${attackers === 1 ? 'DOES' : 'DO'} THE ${attackers} WIN?`, 800, crowd ? 468 : 485, 46, WHITE);
-  if (crowd) label(c, 'SHOUT IT: LEFT OR RIGHT?', 800, 512, 30, CYAN);
+  if (crowd && view.phase === 'open') label(c, 'SHOUT IT: LEFT OR RIGHT?', 800, 512, 30, CYAN);
   if (answer && n !== undefined && Number.isFinite(n)) {
-    label(c, `TRUE IN ${n.toLocaleString('en-US')} PRO ROUNDS`, 800, crowd ? 555 : 545, 30, GOLD);
+    label(c, `COUNTED IN ${n.toLocaleString('en-US')} PRO ROUNDS`, 800, crowd ? 555 : 545, 30, GOLD);
   } else if (!crowd && !answer) {
     label(c, 'CLICK LEFT OR RIGHT', 800, 545, 30, CYAN);
   }
@@ -81,7 +102,9 @@ export function drawCall(c: Ctx, w: number, h: number, view: CallView, now: numb
     c.strokeStyle = color; c.lineWidth = 4; c.stroke();
     const grow = correct ? (reduced() ? 1.06 : 1.06 + .025 * Math.sin(now / 250)) : 1;
     label(c, `${value}%`, x + 380, 698, Math.round(112 * grow), color);
-    label(c, correct ? 'TRUE' : wrong ? 'YOUR PICK' : side.toUpperCase(), x + 380, 780, 28, color);
+    const award = correct && view.chosen === side && view.award !== undefined && Number.isFinite(view.award) && view.award > 0;
+    label(c, correct ? 'TRUE' : wrong ? 'YOUR PICK' : side.toUpperCase(), x + (award ? 320 : 380), 780, 28, color);
+    if (award) label(c, `+${view.award}`, x + 460, 780, 28, GOLD);
   }
   if (answer && view.chosen === null) label(c, 'NO ANSWER', 800, 855, 28, RED);
   c.fillStyle = '#ffffff22'; c.fillRect(30, 875, 1540, 8);

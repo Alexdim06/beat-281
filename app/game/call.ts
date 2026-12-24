@@ -20,6 +20,8 @@ export interface CallState {
   answer: CallSide | null;
   chosen: CallSide | null;
   points: number;
+  award: number;
+  correctCount: number;
   calls: Call[];
   startedAt: number;
   lastNow: number;
@@ -81,7 +83,7 @@ export function createCall(situations: readonly CallSituation[], rng: Rng, now: 
   const calls = selectCalls(situations, rng);
   return {
     phase: 'open', index: 0, situation: calls[0].situation, left: calls[0].left, right: calls[0].right,
-    timeLeft: OPEN_MS, answer: null, chosen: null, points: 0, calls, startedAt: now, lastNow: now,
+    timeLeft: OPEN_MS, answer: null, chosen: null, points: 0, award: 0, correctCount: 0, calls, startedAt: now, lastNow: now,
   };
 }
 
@@ -115,6 +117,7 @@ export function updateCall(state: CallState, now: number): void {
     state.phase = 'open';
     state.answer = null;
     state.chosen = null;
+    state.award = 0;
   }
 }
 
@@ -129,6 +132,8 @@ export function pressCall(state: CallState, x: number, now: number): void {
   state.phase = 'answer';
   state.timeLeft = state.startedAt + SLOT_MS - now;
   if (state.chosen === state.answer) {
-    state.points += 200 + Math.round(100 * (OPEN_MS - (now - state.startedAt)) / (OPEN_MS - GUARD_MS));
+    state.award = 200 + Math.round(100 * (OPEN_MS - (now - state.startedAt)) / (OPEN_MS - GUARD_MS));
+    state.points += state.award;
+    state.correctCount++;
   }
 }

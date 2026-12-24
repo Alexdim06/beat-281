@@ -346,7 +346,8 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
     const cx = center + 1.5*cw;
     panel(ctx,cx-cw/2+8*u,py,cw-16*u,108*u,u,C.gold);
     text(ctx,'THE CALL',cx,py+24*u,26*u,C.white,'center',800);
-    text(ctx,run.callPoints!.toLocaleString('en-US')+' pts',cx,py+68*u,38*u,C.gold,'center',900);
+    text(ctx,run.callPoints!.toLocaleString('en-US')+' pts',cx,py+60*u,38*u,C.gold,'center',900);
+    if (run.callRight !== undefined) text(ctx,`${run.callRight} OF 3 RIGHT`,cx,py+91*u,17*u,C.cyan,'center',600);
   }
   const ghost=x?.ghostTotal;
   const outcome=ghost===undefined?'':run.total===ghost?'TIED WITH #1':run.total>ghost?'BEAT #1 BY '+(run.total-ghost):'#1 LED BY '+(ghost-run.total);
