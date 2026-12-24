@@ -2,7 +2,7 @@
 
 *Previously named Skyline Reflex. Unofficial entry for Cloud9 × JetBrains Sky’s The Limit 2026, Event Mini Game.*
 
-**[▶ Play now](https://alexdim06.github.io/beat-281/)** · [Watch the film, 2:20](https://youtu.be/FaJeCUE7lsY) · [Open the second screen](https://alexdim06.github.io/beat-281/#board) · [For judges](JUDGES.md)
+**[▶ Play now](https://alexdim06.github.io/beat-281/)** · [Watch the film, 2:51](https://youtu.be/ySnzmpMRH38) · [Open the second screen](https://alexdim06.github.io/beat-281/#board) · [For judges](JUDGES.md)
 
 [![Beat 281: they shoot first, can you hit back? Play it in the browser](assets/video-cover.png)](https://alexdim06.github.io/beat-281/)
 
