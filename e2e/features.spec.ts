@@ -235,7 +235,7 @@ test('voluntary rematch advances the rival; reset gives the next visitor p50', a
       await page.clock.runFor(9500);
       await page.mouse.click(610,350);
     }
-    await page.clock.runFor(2400);
+    await page.clock.runFor(2400 + 1500 + 16800);
     expect(await state(page)).toBe("result");
     if(tier!==50) expect((await drawn(page)).some(line=>line.includes('PTS VS LAST RUN'))).toBe(true);
     await page.mouse.click(640,607);

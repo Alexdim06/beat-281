@@ -1,5 +1,5 @@
-endurance: 1100 consecutive games at 500x, headless Chromium, 23 December 2026
-{"label":"start","games":23,"heapMB":1.32,"nodes":52,"listeners":10,"fps":60.4,"lsBytes":3395,"lsEntries":23,"t":"2026-12-23T17:13:37.889Z"}
-{"label":"half","games":572,"heapMB":1.99,"nodes":52,"listeners":10,"fps":60.2,"lsBytes":18332,"lsEntries":200,"t":"2026-12-23T17:14:55.283Z"}
-{"label":"end","games":1134,"heapMB":2.02,"nodes":52,"listeners":10,"fps":60.1,"lsBytes":18330,"lsEntries":200,"t":"2026-12-23T17:16:14.649Z"}
-1 passed (2.7m)
+endurance: 1100 consecutive games at 500x, headless Chromium, 24 December 2026
+{"label":"start","games":18,"heapMB":1.33,"nodes":52,"listeners":10,"fps":59.5,"lsBytes":3353,"lsEntries":18,"t":"2026-12-24T09:44:53.527Z"}
+{"label":"half","games":567,"heapMB":2.15,"nodes":52,"listeners":10,"fps":60.2,"lsBytes":18704,"lsEntries":200,"t":"2026-12-24T09:46:31.049Z"}
+{"label":"end","games":1128,"heapMB":2.21,"nodes":52,"listeners":10,"fps":60.1,"lsBytes":18697,"lsEntries":200,"t":"2026-12-24T09:48:10.715Z"}
+1 passed (3.3m)

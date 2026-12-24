@@ -12,7 +12,7 @@ export function matches(trace:Ghost|null,leader:LeaderboardEntry|undefined,day:s
     && trace.scores.every(value=>Number.isInteger(value)&&value>=0&&value<=9900);
 }
 export class Race {
-  private key:string;
+  private readonly key:string;
   private day='';
   private scores:number[]=[];
   opponent:Ghost|null=null;

@@ -71,17 +71,12 @@ function advanceCall(g: Game, now: number): void {
   if (g.call!.phase === 'done') finish(g, now);
 }
 
-function callEndsBeforeIdle(g: Game, now: number): boolean {
-  const end = g.phaseIndex === PHASE_IDS.length ? g.introUntil + CALL_MS
-    : g.phaseIndex === PHASE_IDS.length - 1 ? (g.phase?.startAt ?? g.introUntil) + PHASE_MS + INTRO_MS + CALL_MS
-      : Infinity;
-  return end <= now && end < g.lastInputAt + IDLE_MS;
-}
-
 export function update(g: Game, now: number): void {
   if (g.mode === 'countdown' && now - g.modeAt >= COUNTDOWN_MS) {
     setMode(g, 'play', now); g.phaseIndex = 0; g.intro = true; g.introUntil = now + INTRO_MS; g.events.push('phase');
-  } else if (g.mode === 'play' && g.presses > 0 && !g.down && now - g.lastInputAt >= IDLE_MS && !callEndsBeforeIdle(g, now)) {
+  } else if (g.mode === 'play' && g.presses > 0 && !g.down && now - g.lastInputAt >= IDLE_MS &&
+      g.phaseIndex < PHASE_IDS.length && (g.phaseIndex < PHASE_IDS.length - 1 ||
+        g.lastInputAt + IDLE_MS <= (g.phase?.startAt ?? g.introUntil) + PHASE_MS)) {
     reset(g, now); // player walked away mid-game; a run nobody touched (presses 0) still plays out as before
   } else if (g.mode === 'play') {
     if (g.phaseIndex === PHASE_IDS.length) return advanceCall(g, now);

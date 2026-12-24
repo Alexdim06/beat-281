@@ -7,13 +7,14 @@ import { COUNTDOWN_MS, createGame, IDLE_MS, INTRO_MS, liveScore, pointerDown, po
 const SLOT_MS = CALL_MS / 3;
 const mk = (seed = 1, dailySeed?: number) => createGame({ seed: () => seed, dailySeed: dailySeed === undefined ? undefined : () => dailySeed, epoch: n => n });
 
-function reachCall(g: Game, play = true, walkAway = false): number {
+function reachCall(g: Game, play = true, stopBeforeEnd = 0, leaveBeforeEnd = false): number {
   pointerDown(g, 800, 450, 0); pointerUp(g);
   let now = 0;
   for (; now < 100000 && g.phaseIndex < 3; now += 16) {
     const p = g.phase;
-    const stopped = walkAway && g.phaseIndex === 2 && p && now >= p.startAt + PHASE_MS - 8000;
+    const stopped = stopBeforeEnd > 0 && g.phaseIndex === 2 && now >= (p?.startAt ?? g.introUntil) + PHASE_MS - stopBeforeEnd;
     if (stopped) pointerUp(g);
+    if (stopped && leaveBeforeEnd && p) return now;
     if (play && g.mode === 'play' && !stopped) {
       pointerMove(g, p?.t.x ?? 800, p?.t.y ?? 450, now);
       if (p?.id === 'track') { if (!g.down) pointerDown(g, p.t.x, p.t.y, now); }
@@ -55,15 +56,48 @@ describe('THE CALL in a run', () => {
     expect(g.run!.total).toBe(rounds + 900); expect(liveScore(g, start + CALL_MS)).toBe(g.run!.total);
   });
 
-  it('resets when a player walks away during the call', () => {
-    const g = mk(); reachCall(g, true, true);
+  it('keeps the round scores when a player stops ten seconds before round three ends', () => {
+    const g = mk(); reachCall(g, true, 10000);
+    const rounds = g.results.reduce((sum, r) => sum + r.score, 0);
+    expect(rounds).toBeGreaterThan(0);
     const idleAt = g.lastInputAt + IDLE_MS;
     expect(idleAt).toBeGreaterThan(g.introUntil);
     expect(idleAt).toBeLessThan(g.introUntil + CALL_MS);
     update(g, g.introUntil); expect(g.call).not.toBeNull();
     update(g, idleAt - 1); expect(g.mode).toBe('play');
-    update(g, idleAt); expect(g.mode).toBe('attract');
-    expect(g.call).toBeNull(); expect(g.run).toBeNull(); expect(g.results).toEqual([]);
+    update(g, idleAt); expect(g.mode).toBe('play');
+    update(g, g.introUntil + CALL_MS);
+    expect(g.mode).toBe('result'); expect(g.call).toBeNull();
+    expect(g.run!.callPoints).toBe(0); expect(g.run!.total).toBe(rounds);
+    expect(g.run!.phases).toEqual(g.results);
+  });
+
+  it('does not reset during the call introduction', () => {
+    const g = mk(); reachCall(g, true, 19500);
+    const idleAt = g.lastInputAt + IDLE_MS;
+    expect(idleAt).toBeGreaterThan(g.introUntil - INTRO_MS);
+    expect(idleAt).toBeLessThan(g.introUntil);
+    update(g, idleAt); expect(g.mode).toBe('play'); expect(g.intro).toBe(true);
+    update(g, g.introUntil + CALL_MS);
+    expect(g.mode).toBe('result'); expect(g.run!.callPoints).toBe(0);
+  });
+
+  it('catches up from the third round when the idle deadline falls during the call', () => {
+    const g = mk(); reachCall(g, true, 10000, true);
+    const end = g.phase!.startAt + PHASE_MS;
+    expect(g.lastInputAt + IDLE_MS).toBeGreaterThan(end);
+    expect(g.lastInputAt + IDLE_MS).toBeLessThan(end + INTRO_MS + CALL_MS);
+    update(g, end + INTRO_MS + CALL_MS);
+    expect(g.mode).toBe('result'); expect(g.run!.phases).toHaveLength(3);
+    expect(g.run!.total).toBeGreaterThan(0); expect(g.run!.callPoints).toBe(0);
+  });
+
+  it('still resets if the idle deadline falls during the third shooting round', () => {
+    const g = mk(); reachCall(g, true, 21000, true);
+    const idleAt = g.lastInputAt + IDLE_MS;
+    expect(idleAt).toBeLessThan(g.phase!.startAt + PHASE_MS);
+    update(g, idleAt - 1); expect(g.mode).toBe('play');
+    update(g, idleAt); expect(g.mode).toBe('attract'); expect(g.run).toBeNull();
   });
 
   it('lets an untouched run finish with no call points', () => {

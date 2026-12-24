@@ -8,7 +8,7 @@
 
 | Criterion | The short answer |
 | --- | --- |
-| Technology | One HTML file, no runtime dependencies, works offline. The tests run in WebStorm, Junie added seven of them, Air edited the data attribution. [What each tool did](AI_SHOWCASE.md) |
+| Technology | One HTML file, no runtime dependencies, works offline. Junie wrote The Call, from the match data to the crowd screen. The tests run in WebStorm, Air edited the data attribution. [What each tool did](AI_SHOWCASE.md) |
 | Design | Three rounds and The Call in roughly 90 seconds, a verdict you can see, a second screen for the crowd, automatic reset for the next visitor |
 | Impact | Local leaderboard, staff counters and CSV export for the booth. Not tried with visitors yet |
 | Idea | The target is measured, not invented: 281 ms is the median over 8,915 exchanges from 2025 professional matches |
@@ -21,6 +21,6 @@
 | Hit Back really surprises you, and is fair | [`phases.ts`](app/game/phases.ts) and its [test](app/game/hitback.test.ts) |
 | Racing today's leader at the same second | [`championship.ts`](app/game/championship.ts) and its [test](app/game/championship.test.ts) |
 | Rooms, robots, drone and weapon are modelled in code | [`tools/art`](tools/art) |
-| It keeps running unattended | [1,134 rounds, latest run](endurance-current.txt) |
+| It keeps running unattended | [1,128 rounds, latest run](endurance-current.txt) |
 
 Not measured: how many real visitors ask for another round. No field trial has taken place yet.

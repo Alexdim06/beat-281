@@ -6,13 +6,14 @@ I asked Junie for four new tests. It ran the suite, everything passed, and it to
 
 Then I counted. There had been ten tests before. There were ten tests after.
 
-This is the story of that number, of the bug that got past 95 green tests a few days later, and of the four rules I now use whenever an AI agent says "done".
+This is the story of that number, of the bug that got past 95 green tests a few days later, and of the four rules I now use whenever an AI agent says "done". With those rules written into the project, Junie then built a whole new round, and stopped to ask when my request did not fit the code.
 
 | | Tool | What I asked for | What went wrong | What caught it |
 |---|---|---|---|---|
 | 1 | **Junie** in WebStorm | Four new leaderboard tests | It rewrote two old ones instead | Counting tests before and after |
 | 2 | **WebStorm** test runner | A live race against today's leader | 95 tests green, score still wrong | One test that plays a whole round |
 | 3 | **JetBrains Air** | Two small, scoped edits | My README was out of date | A question I put inside the request |
+| 4 | **Junie** in the terminal | A new round, from the match data to the crowd screen | My requests, three times | Junie stopping, a second count, 2,000 simulated runs |
 
 ## 1. Ten before, ten after
 
@@ -103,23 +104,54 @@ One request was enough. **105 before, 108 after, 25 lines added, none removed**,
 
 In section 1 the same kind of job took two requests and a recount.
 
+## Then Junie built a round
+
+On 24 December I moved the four rules out of my requests and into the project: [`.junie/AGENTS.md`](.junie/AGENTS.md). Junie reads that file before every job. Rule 4 says: *say when I am wrong*.
+
+Then I gave Junie, this time from the terminal, the biggest job so far. **The Call** is the new last step of the game. It shows a situation from professional matches, such as two attackers against three defenders with the device armed. How often do the two win? One number is real. The other is a decoy.
+
+![The Call: two attackers against three defenders, the device is armed, 19% or 31%](docs/jetbrains/the-call.jpg)
+
+Junie wrote the counting script, the rules, the drawing, the sound cues, the crowd screen and the tests. Every request is in the repository, in order: [`docs/jetbrains/requests`](docs/jetbrains/requests).
+
+**The count.** A percentage that nobody checks is only a claim. So the same rounds were counted twice, by two scripts that did not know about each other. They disagreed. Junie's was right: the other one had missed players who eliminate themselves. The comparison also showed a hole in *my* request. In some rounds the feed credits the arming to the team and not to a player, and both scripts had skipped those. After the fix, all 46 situations match, to the last round.
+
+**The first stop.** My rules said that every file in `app/game` is pure. Junie read them, looked at the code, changed nothing and answered that two files are not. The rule was wrong. I [corrected it](docs/jetbrains/requests/2b-go-on.md).
+
+**The idea that did not survive.** My first version compared two teams with two others. Junie built exactly that, and its tests passed. Then 2,000 runs were simulated. In 44% of the calls nobody had to think, and a visitor had four seconds to read four team sizes. I [threw my idea away](docs/jetbrains/requests/2c-one-picture.md): one picture, one question, two numbers.
+
+**The second stop.** Connecting the round to the game would break old tests that said "at most 9,000 points" and "at most 80 seconds". Junie could have edited them quietly. In section 1 it did exactly that. This time it stopped, named them and [asked](docs/jetbrains/requests/3b-yes.md).
+
+**The bug that every small test missed.** Junie's report ended with an honest line: *the full browser suite was not rerun*. So it was run. 28 passed, 4 failed. A visitor who only watched The Call, without touching the mouse, was taken for someone who had left, and lost the whole run a second before the result. There was even a unit test that expected this. Junie asked before changing it, showed the new test fail first, and [fixed the cause](docs/jetbrains/requests/5-the-full-run.md).
+
+**A second pair of eyes.** On 24 December WebStorm's own inspections ran over `app/`. No errors, 23 small notes, most of them about spelling in comments. One was worth a change: a field that can be `readonly`.
+
+| | Before | After |
+|---|---|---|
+| TypeScript tests | 109 | 152 |
+| Python tests | 14 | 30 |
+| Browser scenarios | 30 | 32 |
+
+Some of the tests for my first version of the rules were rewritten along the way, because I asked for it. The requests say which.
+
 ## Check it yourself
 
 Open the repository in WebStorm. The run configurations [`All tests` and `Build`](.idea/runConfigurations) are included.
 
 | Check | Today |
 |---|---|
-| `npm test` | 109 tests |
-| `python3 -m unittest discover tools/grid` | 14 tests |
-| `npm run build && npm run e2e` | 30 browser scenarios |
-| Automated rounds in a row | [1,134, zero recorded errors](endurance-current.txt) |
+| `npm test` | 152 tests |
+| `python3 -m unittest discover tools/grid` | 30 tests |
+| `npm run build && npm run e2e` | 32 browser scenarios |
+| Automated rounds in a row | [1,128, zero recorded errors](endurance-current.txt) |
 
 The older screenshots above keep their original counts: 10, 14, 48, 95 and 96.
 
 ## The honest part
 
 - I am one person. I chose the idea, the rules and what to throw away. AI coding agents wrote most of the code, the tests and the art scripts.
-- The first version was written outside a JetBrains IDE. WebStorm, Junie and Air came in for testing, review and the scoped edits shown here.
+- The first version was written outside a JetBrains IDE. WebStorm, Junie and Air came in later, for testing, review and the scoped edits shown here. The Call is the first part of the game that Junie wrote from start to finish.
+- Another AI coding agent helped me write the requests for The Call and check the answers. Junie ran from the terminal, without a connection to the open IDE.
 - I did not measure hours saved, and I did not use the WebStorm profiler.
 - The automated rounds show that the software holds up. No real visitors have played it at a booth yet.
 

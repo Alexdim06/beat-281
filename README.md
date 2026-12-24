@@ -15,13 +15,15 @@
 | **3. Hit Back** | They shoot first. You answer. Spare the blue team | The 281 ms question |
 | **The Call** | Choose the true percentage in three pro-round situations | Read the game |
 
+![The Call: two attackers against three defenders, the device is armed. 19% or 31%?](docs/jetbrains/the-call.jpg)
+
 **Why 281 ms?** In GRID match data I measured the time from a pro taking a hit to that pro's first hit back on the same enemy. Across 8,915 exchanges the median is 281 ms. It is a target to have fun with, not a lab test.
 
 | At the booth | Under the hood |
 | --- | --- |
 | Works with the network cable out | TypeScript, Canvas and Web Audio, no runtime dependencies |
-| Local leaderboard, crowd screen, daily CSV export | [1,134 automated rounds in a row, zero recorded errors](endurance-current.txt) |
-| One-click rematch, automatic reset | [153 passing checks](#tests-and-qa) |
+| Local leaderboard, crowd screen, daily CSV export | [1,128 automated rounds in a row, zero recorded errors](endurance-current.txt) |
+| One-click rematch, automatic reset | [214 passing checks](#tests-and-qa) |
 | Two-player duel on one keyboard | Every room, robot and sound is [made in code](#art-and-sound-made-in-code) |
 
 <details>
@@ -42,6 +44,8 @@
 ## How it works
 
 **Scoring.** Each round lasts 20 s and is worth up to 3,000 points, from speed and accuracy. The Call adds up to 900 points, for a maximum of 9,900. In Hit Back, shooting a blue teammate costs 250 points and a stray shot costs 50. Hits under 100 ms count as anticipation or a script: no points, and not recorded as a reaction (`MIN_REACTION_MS` in `app/game/scoring.ts`).
+
+**The Call.** Each question is one of 46 situations: attackers and defenders still alive, device armed or not. The real number is how often the attackers went on to win that round in the 2025 match data, and every situation was seen in at least 300 rounds. The other number is a decoy, 30, 20 and then 12 points away. You have four seconds (`app/game/call.ts`, [test](app/game/call.test.ts)).
 
 **Hit Back.** A hostile appears in one of nine windows near the centre and fires at that same moment. The wait before it is 0.7 to 2 seconds, shortening a little as the round goes on, so the shot has to surprise you. A quarter of the figures are on your team and must be left alone. The time shown on the result is the median of these answers only, because this is the round that asks the same kind of question as the match data (`app/game/phases.ts`, [test](app/game/hitback.test.ts)).
 
@@ -122,14 +126,14 @@ All checks ran on the current build. The live-score test replays a whole round a
 
 | Check | Result |
 |---|---|
-| Vitest unit tests | 109/109 |
-| Python `unittest` (tools/grid) | 14/14 |
-| Playwright E2E (HTTP, simulated HTTPS and `file://`) | 30/30 |
+| Vitest unit tests | 152/152 |
+| Python `unittest` (tools/grid) | 30/30 |
+| Playwright E2E (HTTP, simulated HTTPS and `file://`) | 32/32 |
 | `tsc --noEmit` | clean |
 | External requests during endurance test | 0 |
 | Operator reset mid-game (earlier build) | 76 ms (http) / 68 ms (file) |
 
-**1,100 rounds in a row.** The [latest log](endurance-current.txt) records 1,134 consecutive automated rounds with zero recorded errors, played by an automated input driver at 500x game time in headless Chromium. JS heap measured 1.32, 1.99 and 2.02 MB at the start, middle and end, with 52 DOM nodes, 10 listeners and 60 FPS in all three samples. An [earlier log](endurance-1100.log) belongs to the previous version of the game. An accelerated test shows that the software holds up. It does not measure visitors or a real eight-hour day.
+**1,100 rounds in a row.** The [latest log](endurance-current.txt) records 1,128 consecutive automated rounds with zero recorded errors, played by an automated input driver at 500x game time in headless Chromium. JS heap measured 1.33, 2.15 and 2.21 MB at the start, middle and end, with 52 DOM nodes, 10 listeners and about 60 FPS in all three samples. An [earlier log](endurance-1100.log) belongs to the previous version of the game. An accelerated test shows that the software holds up. It does not measure visitors or a real eight-hour day.
 
 To repeat after building, run `ENDURANCE_GAMES=1100 ENDURANCE_SPEED=500 npm run e2e -- endurance.spec`. Normal mouse play always runs at 1×.
 
@@ -137,7 +141,7 @@ To repeat after building, run `ENDURANCE_GAMES=1100 ENDURANCE_SPEED=500 npm run 
 
 ## GRID data and licence
 
-Pro benchmarks come from the GRID starter data supplied for the hackathon. **Only aggregates are committed**: `app/data/pro-benchmarks.json` holds the sample count, a metric label, a source label and 101 quantiles. `app/data/cloud9-lineup.json` holds one median and one sample count for each of five Cloud9 players. No raw rows, match ids or excerpts are in this repository, and `.gitignore` excludes the data directory and raw formats. The data licence ends with the hackathon; do not reuse the data afterwards.
+Pro benchmarks come from the GRID starter data supplied for the hackathon. **Only aggregates are committed**: `app/data/pro-benchmarks.json` holds the sample count, a metric label, a source label and 101 quantiles. `app/data/cloud9-lineup.json` holds one median and one sample count for each of five Cloud9 players. `app/data/pro-calls.json` holds a round count and a win percentage for each of the 46 situations in The Call. No raw rows, match ids or excerpts are in this repository, and `.gitignore` excludes the data directory and raw formats. The data licence ends with the hackathon; do not reuse the data afterwards.
 
 To regenerate (after cloning the GRID starter data outside this repo, see [`tools/grid/README.md`](tools/grid/README.md)):
 
@@ -145,13 +149,14 @@ To regenerate (after cloning the GRID starter data outside this repo, see [`tool
 export STL_DATA_DIR=/path/to/grid-data
 python3 tools/grid/aggregate.py --event-filter 'VCT|Masters'
 python3 tools/grid/aggregate.py --event-filter 'VCT|Masters' --team Cloud9 --label 'VCT Americas' --out app/data/cloud9-lineup.json
+python3 tools/grid/calls.py --event-filter 'VCT|Masters'
 ```
 
 Without that file the game runs in a neutral mode with no pro comparison.
 
 ## Development notes
 
-Tested and reviewed in WebStorm with Junie and JetBrains Air for *Cloud9 × JetBrains Sky’s The Limit*, **Event Mini Game** category. The full story, including the moment a green test suite hid missing work: [AI_SHOWCASE.md](AI_SHOWCASE.md).
+Junie wrote The Call from start to finish. The game was tested and reviewed in WebStorm with Junie and JetBrains Air for *Cloud9 × JetBrains Sky’s The Limit*, **Event Mini Game** category. The full story, including the moment a green test suite hid missing work: [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 ## Author and licence
 
