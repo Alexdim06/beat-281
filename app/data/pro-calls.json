@@ -1,0 +1,323 @@
+{
+  "available": true,
+  "metricLabel": "attacker round win rate",
+  "source": "GRID pro tier-1 matches",
+  "minN": 300,
+  "situations": [
+    {
+      "attackers": 1,
+      "defenders": 1,
+      "armed": true,
+      "n": 851,
+      "winPct": 64
+    },
+    {
+      "attackers": 1,
+      "defenders": 2,
+      "armed": false,
+      "n": 578,
+      "winPct": 14
+    },
+    {
+      "attackers": 1,
+      "defenders": 2,
+      "armed": true,
+      "n": 862,
+      "winPct": 27
+    },
+    {
+      "attackers": 1,
+      "defenders": 3,
+      "armed": false,
+      "n": 882,
+      "winPct": 3
+    },
+    {
+      "attackers": 1,
+      "defenders": 3,
+      "armed": true,
+      "n": 649,
+      "winPct": 7
+    },
+    {
+      "attackers": 1,
+      "defenders": 4,
+      "armed": false,
+      "n": 842,
+      "winPct": 0
+    },
+    {
+      "attackers": 1,
+      "defenders": 4,
+      "armed": true,
+      "n": 314,
+      "winPct": 2
+    },
+    {
+      "attackers": 1,
+      "defenders": 5,
+      "armed": false,
+      "n": 467,
+      "winPct": 0
+    },
+    {
+      "attackers": 2,
+      "defenders": 1,
+      "armed": false,
+      "n": 354,
+      "winPct": 83
+    },
+    {
+      "attackers": 2,
+      "defenders": 1,
+      "armed": true,
+      "n": 1050,
+      "winPct": 91
+    },
+    {
+      "attackers": 2,
+      "defenders": 2,
+      "armed": false,
+      "n": 733,
+      "winPct": 49
+    },
+    {
+      "attackers": 2,
+      "defenders": 2,
+      "armed": true,
+      "n": 1105,
+      "winPct": 63
+    },
+    {
+      "attackers": 2,
+      "defenders": 3,
+      "armed": false,
+      "n": 1208,
+      "winPct": 22
+    },
+    {
+      "attackers": 2,
+      "defenders": 3,
+      "armed": true,
+      "n": 900,
+      "winPct": 31
+    },
+    {
+      "attackers": 2,
+      "defenders": 4,
+      "armed": false,
+      "n": 1334,
+      "winPct": 8
+    },
+    {
+      "attackers": 2,
+      "defenders": 4,
+      "armed": true,
+      "n": 528,
+      "winPct": 14
+    },
+    {
+      "attackers": 2,
+      "defenders": 5,
+      "armed": false,
+      "n": 880,
+      "winPct": 2
+    },
+    {
+      "attackers": 3,
+      "defenders": 1,
+      "armed": false,
+      "n": 392,
+      "winPct": 95
+    },
+    {
+      "attackers": 3,
+      "defenders": 1,
+      "armed": true,
+      "n": 993,
+      "winPct": 98
+    },
+    {
+      "attackers": 3,
+      "defenders": 2,
+      "armed": false,
+      "n": 846,
+      "winPct": 78
+    },
+    {
+      "attackers": 3,
+      "defenders": 2,
+      "armed": true,
+      "n": 1153,
+      "winPct": 87
+    },
+    {
+      "attackers": 3,
+      "defenders": 3,
+      "armed": false,
+      "n": 1485,
+      "winPct": 51
+    },
+    {
+      "attackers": 3,
+      "defenders": 3,
+      "armed": true,
+      "n": 1048,
+      "winPct": 61
+    },
+    {
+      "attackers": 3,
+      "defenders": 4,
+      "armed": false,
+      "n": 1959,
+      "winPct": 27
+    },
+    {
+      "attackers": 3,
+      "defenders": 4,
+      "armed": true,
+      "n": 730,
+      "winPct": 39
+    },
+    {
+      "attackers": 3,
+      "defenders": 5,
+      "armed": false,
+      "n": 1713,
+      "winPct": 12
+    },
+    {
+      "attackers": 3,
+      "defenders": 5,
+      "armed": true,
+      "n": 359,
+      "winPct": 17
+    },
+    {
+      "attackers": 4,
+      "defenders": 1,
+      "armed": false,
+      "n": 365,
+      "winPct": 100
+    },
+    {
+      "attackers": 4,
+      "defenders": 1,
+      "armed": true,
+      "n": 776,
+      "winPct": 100
+    },
+    {
+      "attackers": 4,
+      "defenders": 2,
+      "armed": false,
+      "n": 838,
+      "winPct": 94
+    },
+    {
+      "attackers": 4,
+      "defenders": 2,
+      "armed": true,
+      "n": 966,
+      "winPct": 96
+    },
+    {
+      "attackers": 4,
+      "defenders": 3,
+      "armed": false,
+      "n": 1670,
+      "winPct": 76
+    },
+    {
+      "attackers": 4,
+      "defenders": 3,
+      "armed": true,
+      "n": 972,
+      "winPct": 83
+    },
+    {
+      "attackers": 4,
+      "defenders": 4,
+      "armed": false,
+      "n": 2722,
+      "winPct": 53
+    },
+    {
+      "attackers": 4,
+      "defenders": 4,
+      "armed": true,
+      "n": 873,
+      "winPct": 66
+    },
+    {
+      "attackers": 4,
+      "defenders": 5,
+      "armed": false,
+      "n": 3432,
+      "winPct": 31
+    },
+    {
+      "attackers": 4,
+      "defenders": 5,
+      "armed": true,
+      "n": 548,
+      "winPct": 40
+    },
+    {
+      "attackers": 5,
+      "defenders": 2,
+      "armed": false,
+      "n": 477,
+      "winPct": 99
+    },
+    {
+      "attackers": 5,
+      "defenders": 2,
+      "armed": true,
+      "n": 443,
+      "winPct": 99
+    },
+    {
+      "attackers": 5,
+      "defenders": 3,
+      "armed": false,
+      "n": 1212,
+      "winPct": 90
+    },
+    {
+      "attackers": 5,
+      "defenders": 3,
+      "armed": true,
+      "n": 551,
+      "winPct": 94
+    },
+    {
+      "attackers": 5,
+      "defenders": 4,
+      "armed": false,
+      "n": 2835,
+      "winPct": 73
+    },
+    {
+      "attackers": 5,
+      "defenders": 4,
+      "armed": true,
+      "n": 615,
+      "winPct": 82
+    },
+    {
+      "attackers": 5,
+      "defenders": 5,
+      "armed": false,
+      "n": 6793,
+      "winPct": 51
+    },
+    {
+      "attackers": 5,
+      "defenders": 5,
+      "armed": true,
+      "n": 542,
+      "winPct": 64
+    }
+  ]
+}
