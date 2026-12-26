@@ -1,5 +1,5 @@
-import {showdown,isMirror,coup,COUP_MS,type Coup,type Mirror} from './showdown';
-import { crowdChannel, validFeed, type Feed } from './spectator';
+import {showdown,isMirror,coup,COUP_MS,leadCall,LEAD_MS,type Coup,type Mirror} from './showdown';
+import { crowdChannel, nextLead, validFeed, type Feed, type Lead } from './spectator';
 // Booth hardening + hidden operator hotkeys + the second-screen board (#board).
 import { clearToday, onLeaderboardChange, topToday } from './leaderboard';
 import { drawBoard } from './screens';
@@ -15,12 +15,13 @@ export function startBoard(canvas: HTMLCanvasElement, test=false): void {
   canvas.style.width = '100vw';
   canvas.style.height = '100vh';
   let mirror:Mirror|null=null;
-  let live:Feed|null=null, received=-Infinity;
+  let live:Feed|null=null, received=-Infinity, lead:Lead|null=null;
   const channel=crowdChannel(test);
   if(channel) channel.onmessage=({data})=>{
     mirror=isMirror(data)?data:null;
     live=validFeed(data)?data:null;
     received=performance.now();
+    lead=live&&live.stage<3?(live.ghost===undefined||!live.score?null:nextLead(lead,live.score-live.ghost,received)):null;
   };
   let top = topToday(10);
   let sig = JSON.stringify(top);
@@ -54,7 +55,10 @@ export function startBoard(canvas: HTMLCanvasElement, test=false): void {
     }
     else if(fallen && t-fallen.at<COUP_MS)coup(ctx,w,h,t-fallen.at,fallen);
     else if(mirror && t-received<1500)showdown(ctx,w,h,t,mirror,true);
-    else drawBoard(ctx, w, h, t, top, newestAt, flash, t-received<1500?live:null);
+    else {
+      drawBoard(ctx, w, h, t, top, newestAt, flash, t-received<1500?live:null);
+      if(lead&&t-lead.at<LEAD_MS&&t-received<1500)leadCall(ctx,w,h,t-lead.at,lead.ahead,live?.name??'');
+    }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);

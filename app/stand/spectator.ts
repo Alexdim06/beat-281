@@ -9,6 +9,13 @@ export type CallView = {
   chosen:CallSide|null; answer:CallSide|null; timeLeft:number;
   award?:number;
 };
+/** Who is in front in the race against today's #1. A new side counts only from 25 points, and at most every 5 s, or the first shots would flicker. */
+export type Lead = { ahead: boolean; at: number };
+export function nextLead(was: Lead | null, gap: number, t: number): Lead | null {
+  if (Math.abs(gap) < 25) return was;
+  if (!was) return { ahead: gap > 0, at: -Infinity };
+  return gap > 0 === was.ahead || t - was.at < 5000 ? was : { ahead: gap > 0, at: t };
+}
 export type Feed = { ghost?:number; name?:string; stage: number; score: number; combo: number; seconds: number; call?:CallView };
 const object = (v:unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const keys = (v:Record<string, unknown>, allowed:string[]) => Object.keys(v).every(k => allowed.includes(k));

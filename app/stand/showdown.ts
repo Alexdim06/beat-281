@@ -60,6 +60,18 @@ export function pace(c:Ctx,w:number,h:number,you:number,ghost:number|undefined,n
   }else label(c,seconds<=5?'FINAL STRETCH':'BEAT 281     /     DAILY CHALLENGE',0,0,19,seconds<=5?gold:'#a9bfdf');
   c.restore();
 }
+export const LEAD_MS=1900;
+/** Over the live board, the moment the race against today's #1 turns. */
+export function leadCall(c:Ctx,w:number,h:number,t:number,ahead:boolean,name:string){
+  const still=reduced(),u=Math.min(w/1280,h/720),k=still?1:Math.min(1,t/260),e=1-(1-k)**3,col=ahead?gold:pink;
+  c.save();c.globalAlpha=Math.min(1,(LEAD_MS-t)/250);c.fillStyle='#04081bd9';c.fillRect(0,0,w,h);
+  c.translate(w/2,h/2);c.scale(u,u);
+  c.fillStyle=col;c.fillRect(-w/2/u,-150,w/u*e,8);c.fillRect(w/2/u-w/u*e,142,w/u*e,8);
+  c.scale(1.35-.35*e,1.35-.35*e);
+  label(c,ahead?'LEADER OVERTAKEN':'THE LEADER IS BACK',0,-28,112,col,1200);
+  label(c,(ahead?'AHEAD OF ':'')+name+(ahead?'':' TAKES IT BACK'),0,80,44,white,1100);
+  c.restore();
+}
 export function fireworks(c:Ctx,w:number,h:number,t:number){
   if(t>2700||reduced())return;
   const u=Math.min(w/1280,h/720);

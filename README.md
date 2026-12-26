@@ -51,7 +51,7 @@
 
 **Face Off.** Press 2 at the title screen, then use A and L on the same keyboard, or the left and right half of a touch screen. Each player taps once to join, then waits for GO. The first valid response wins each heat. Early presses, reactions below 100 ms and responses at or after 1,200 ms do not count. Equal rounded times or two invalid attempts award no point. The match ends at 3 wins or after 5 heats. Press Escape to return. Duels do not affect solo records or operator solo counts.
 
-**Replay and rewards.** Closing seconds bring a pulse, a strict improvement over the daily leading score triggers fireworks, and results suggest one practice goal. When a leader falls, the crowd screen stops everything for five seconds: the new name, the score and how many points the old leader lost by. Save a player edition PNG with Shift+Alt+S. Reduced-motion mode limits animation.
+**Replay and rewards.** Closing seconds bring a pulse, a strict improvement over the daily leading score triggers fireworks, and results suggest one practice goal. The crowd screen also calls it the moment a player passes today's #1 in mid-round. When a leader falls, the crowd screen stops everything for five seconds: the new name, the score and how many points the old leader lost by. Save a player edition PNG with Shift+Alt+S. Reduced-motion mode limits animation.
 
 ## How it works
 
@@ -138,7 +138,7 @@ All checks ran on the current build. GitHub repeats the type check, the build, t
 
 | Check | Result |
 |---|---|
-| Vitest unit tests | 152/152 |
+| Vitest unit tests | 153/153 |
 | Python `unittest` (tools/grid) | 30/30 |
 | Playwright E2E (HTTP, simulated HTTPS and `file://`) | 32/32 |
 | `tsc --noEmit` | clean |

@@ -1,9 +1,9 @@
-import {afterEach, expect, it, vi} from 'vitest';
+import {afterEach, describe, expect, it, vi} from 'vitest';
 import {CALL_MS, createCall, pressCall, updateCall} from '../game/call';
 import {mulberry32} from '../game/rng';
 import {COUNTDOWN_MS, createGame, INTRO_MS, pointerDown, pointerMove, pointerUp, update} from '../game/state';
 import {PHASE_IDS, PHASE_MS} from '../game/phases';
-import {relay, validFeed} from './spectator';
+import {relay, validFeed, nextLead } from './spectator';
 it('accepts a live stage, rejects invalid or incomplete spectator data',()=>{
   const entry={stage:2,seconds:9,combo:17,score:4000};
   expect(validFeed(entry)).toBe(true);
@@ -125,4 +125,19 @@ it('relays a complete game from the opening countdown to the final result',()=>{
   expect(game.mode).toBe('result');
   send(game,now,0,now);
   expect(postMessage.mock.lastCall![0]).toBeNull();
+});
+
+describe('the race against today’s #1', () => {
+  it('calls a lead change once, and never for a few points or twice within 5 s', () => {
+    let lead = nextLead(null, 10, 0);
+    expect(lead).toBeNull();
+    lead = nextLead(lead, -40, 1000);
+    expect(lead).toEqual({ ahead: false, at: -Infinity }); // the first side is no news
+    expect(nextLead(lead, 20, 6000)).toBe(lead);
+    const taken = nextLead(lead, 30, 7000);
+    expect(taken).toEqual({ ahead: true, at: 7000 });
+    expect(nextLead(taken, 90, 9000)).toBe(taken);
+    expect(nextLead(taken, -30, 11000)).toBe(taken);
+    expect(nextLead(taken, -30, 12000)).toEqual({ ahead: false, at: 12000 });
+  });
 });
