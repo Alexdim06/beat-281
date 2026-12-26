@@ -88,7 +88,7 @@ function boot() {
 
   // --- particles: fixed pool, no per-frame allocation ---
   const PN = 160, P = new Float32Array(PN * 6); // x y vx vy life red
-  let pi = 0, previous:number|undefined;
+  let pi = 0, previous:number|undefined, previousMs:number|undefined;
   let lastBurst=-Infinity,bx=0,by=0;
   function burst(x: number, y: number, red: boolean) {
     if(reduced()) return;
@@ -130,7 +130,7 @@ function boot() {
   // --- game events → sound, particles, leaderboard ---
   function drain(rematchFrom?: number) {
     for (const e of g.events) {
-      if (e === 'start') { sight = new RivalSight(); title.reset(); lead.at = -1e9; race.start(topToday(1)[0]);beat=0;shake=0; P.fill(0);lastBurst=-Infinity;flashAt=hurtAt=markAt=boomAt=-Infinity;gun.clear();downs=[];if(rematchFrom===undefined) previous=undefined; cardCanvas = null; cardName = ""; duelLevel = loadLevel(rematchFrom); duel = createDuel(proData, duelLevel, (Math.random() * 2 ** 32) >>> 0); sfx.start(); rank = null; pro = null; extra = null; combo = 0; }
+      if (e === 'start') { sight = new RivalSight(); title.reset(); lead.at = -1e9; race.start(topToday(1)[0]);beat=0;shake=0; P.fill(0);lastBurst=-Infinity;flashAt=hurtAt=markAt=boomAt=-Infinity;gun.clear();downs=[];if(rematchFrom===undefined) previous=previousMs=undefined; cardCanvas = null; cardName = ""; duelLevel = loadLevel(rematchFrom); duel = createDuel(proData, duelLevel, (Math.random() * 2 ** 32) >>> 0); sfx.start(); rank = null; pro = null; extra = null; combo = 0; }
       else if (e === 'phase') {
         sfx.phase(); gun.clear();
         if (g.phaseIndex === 2 && g.results[1]?.accuracy > .2) { boomAt = performance.now(); shake = 16; sfx.boom(); } // enough fire on it: the drone goes down
@@ -170,7 +170,7 @@ function boot() {
           stats.finish(run.medianReactionMs, duelLevel !== 50);
           try { cd.qr = encodeQr(linked ? shareLink(cd) : cardPayload(cd), 'L'); } catch { /* payload too long: card without QR */ }
           cardCanvas = makeCard(cd); cardName = run.callsign;
-          extra = { record,ghostTotal:race.opponent?.scores.at(-1),previous, linked, level: duel ? duelLevel : undefined, verdict: duel ? duelVerdict(duel) : undefined, title: r.title, rankIndex: r.index, reactionOnly: pool.length < MIN_POOL, date, ...todayStats(), card: cardCanvas, qr: cd.qr };
+          extra = { record,ghostTotal:race.opponent?.scores.at(-1),previous, previousMs, linked, level: duel ? duelLevel : undefined, verdict: duel ? duelVerdict(duel) : undefined, title: r.title, rankIndex: r.index, reactionOnly: pool.length < MIN_POOL, date, ...todayStats(), card: cardCanvas, qr: cd.qr };
         }
 
         refreshBoard();
@@ -222,7 +222,7 @@ function boot() {
       const now = gameNow + Math.max(0, Math.min(e.timeStamp - lastTs, 100));
       const rematch = g.mode === 'result' && rank && duel && now - g.modeAt >= RESULT_SKIP_MS &&
         now - g.modeAt < RESULT_MS && onRematch(e.clientX, e.clientY, w, h);
-      if (rematch) {previous=g.run?.total;reset(g, now);}
+      if (rematch) {previous=g.run?.total;previousMs=g.run?.medianReactionMs;reset(g, now);}
       const x = g.mode === 'play' && g.phaseIndex === 3 ? Math.max(0, Math.min(FIELD_W - 1, toFx(e.clientX))) : toFx(e.clientX);
       pointerDown(g, x, toFy(e.clientY), now);
       if (g.phaseIndex < 3 && g.phase && !g.intro && g.phase.id !== 'track') { sfx.shot(); gun.fire(performance.now(), g.px, g.py, !inWindow(g.px, g.py)); }

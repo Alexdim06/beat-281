@@ -270,11 +270,11 @@ export function standing(rank: number) {
   return rank > MAX_PER_DAY ? 'OUTSIDE TOP ' + MAX_PER_DAY : '#' + rank + ' TODAY';
 }
 
-export interface ResultExtra { record?:boolean; ghostTotal?:number; previous?: number; linked?: boolean; level?: number; verdict?: string; title: string; rankIndex: number; /** too few scores today for a percentile */ reactionOnly?: boolean; date: string; best: number; games: number; card: CanvasImageSource | null; qr: boolean[][] | null }
+export interface ResultExtra { record?:boolean; ghostTotal?:number; previous?: number; previousMs?: number; linked?: boolean; level?: number; verdict?: string; title: string; rankIndex: number; /** too few scores today for a percentile */ reactionOnly?: boolean; date: string; best: number; games: number; card: CanvasImageSource | null; qr: boolean[][] | null }
 
 export const VERDICT_MS = 2700;
 /** The game's own question gets its answer first: your median against the pro one, as a race. The points come after it. */
-export function drawVerdict(ctx: Ctx, w: number, h: number, t: number, yours: number, target: number, percentile: number): void {
+export function drawVerdict(ctx: Ctx, w: number, h: number, t: number, yours: number, target: number, percentile: number, last?: number): void {
   const u = unit(w, h), at = replayRace(yours, target, reduced() ? Infinity : t - 250), done = reduced() || t > 300 + 5 * Math.min(yours, target), ms = Math.round(yours);
   background(ctx, w, h, t);
   ctx.fillStyle = '#030719c8'; ctx.fillRect(0, 0, w, h);
@@ -291,7 +291,9 @@ export function drawVerdict(ctx: Ctx, w: number, h: number, t: number, yours: nu
   if (done) {
     text(ctx, ms < target ? 'YOU BEAT ' + target + '!' : ms === target ? 'DEAD LEVEL' : 'THE PRO, THIS TIME', 0, 112, 104, ms < target ? C.gold : C.white, 'center', 900, 0, 1160);
     text(ctx, challengeResult(yours, target)!, 0, 200, 44, C.gold, 'center', 800);
-    if (ms > target) text(ctx, `Still faster than ${Math.round(percentile)}% of pro answers`, 0, 262, 34, C.white, 'center', 800); // most visitors land here
+    const gain = Math.round(last ?? 0) - ms;
+    if (last && gain > 0) text(ctx, `${gain} ms faster than your last run`, 0, 262, 34, C.white, 'center', 800); // a rematch is a race against yourself
+    else if (ms > target) text(ctx, `Still faster than ${Math.round(percentile)}% of pro answers`, 0, 262, 34, C.white, 'center', 800); // most visitors land here
   }
   text(ctx, 'Your median against the median pro return-fire, GRID pro data 2025', 0, 325, 20, C.dim, 'center', 600);
   ctx.restore();
@@ -300,7 +302,7 @@ export function drawVerdict(ctx: Ctx, w: number, h: number, t: number, yours: nu
 export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunResult, rank: number | null, pro: ProComparison | null, secondsLeft: number, x?: ResultExtra): void {
   const u = unit(w, h), open = t, target = targetMs();
   if (rank && x && pro && target && challengeResult(run.medianReactionMs, target)) {
-    if (t < VERDICT_MS) return drawVerdict(ctx, w, h, t, run.medianReactionMs, target, pro.percentile);
+    if (t < VERDICT_MS) return drawVerdict(ctx, w, h, t, run.medianReactionMs, target, pro.percentile, x.previousMs);
     t -= VERDICT_MS;
   }
   background(ctx, w, h, t);

@@ -46,10 +46,10 @@ describe('screens', () => {
   }
 
   it('answers "can you beat 281 ms" alone first, then shows the points', () => {
-    const shown = (t: number, ms = 231.4, percentile = 61.7) => {
+    const shown = (t: number, ms = 231.4, percentile = 61.7, previousMs?: number) => {
       const words: string[] = [], ctx = mockCtx() as any;
       ctx.fillText = (w: string) => { words.push(w); };
-      drawResult(ctx, 1280, 720, t, { ...run, medianReactionMs: ms }, 1, { percentile, n: 48210, metricLabel: 'x', source: 'y' }, 9, { title: 'Gold', rankIndex: 2, date: '2026-12-19', best: 9000, games: 3, card: null, qr: null } as any);
+      drawResult(ctx, 1280, 720, t, { ...run, medianReactionMs: ms }, 1, { percentile, n: 48210, metricLabel: 'x', source: 'y' }, 9, { title: 'Gold', rankIndex: 2, date: '2026-12-19', best: 9000, games: 3, card: null, qr: null, previousMs } as any);
       return words;
     };
     expect(shown(1000)).not.toContain('231 ms'); // the race is still on
@@ -57,6 +57,8 @@ describe('screens', () => {
     expect(shown(VERDICT_MS - 1)).not.toContain('ENTRY');
     expect(shown(VERDICT_MS - 1)).not.toContain('Still faster than 62% of pro answers');
     expect(shown(VERDICT_MS - 1, 450, 25)).toEqual(expect.arrayContaining(['THE PRO, THIS TIME', '169 ms slower', 'Still faster than 25% of pro answers']));
+    expect(shown(VERDICT_MS - 1, 450, 25, 482)).toContain('32 ms faster than your last run');
+    expect(shown(VERDICT_MS - 1, 450, 25, 430)).toContain('Still faster than 25% of pro answers'); // a worse rematch is not rubbed in
     expect(shown(VERDICT_MS + 1500)).toEqual(expect.arrayContaining(['5,432', '#1 TODAY', 'ENTRY']));
   });
 
