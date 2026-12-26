@@ -2,7 +2,7 @@
 
 *Previously named Skyline Reflex. Unofficial entry for Cloud9 × JetBrains Sky’s The Limit 2026, Event Mini Game.*
 
-**[▶ Play now](https://alexdim06.github.io/beat-281/)** · [Watch the film, 2:51](https://youtu.be/ySnzmpMRH38) · [Open the second screen](https://alexdim06.github.io/beat-281/#board) · [Download the one file](https://github.com/Alexdim06/beat-281/releases/latest) · [For judges](JUDGES.md)
+**[▶ Play now](https://alexdim06.github.io/beat-281/)** · [Watch the film, 2:27](https://youtu.be/JPcYsxbncyU) · [Open the second screen](https://alexdim06.github.io/beat-281/#board) · [Download the one file](https://github.com/Alexdim06/beat-281/releases/latest) · [For judges](JUDGES.md)
 
 [![Beat 281: they shoot first, can you hit back? Play it in the browser](assets/video-cover.png)](https://alexdim06.github.io/beat-281/)
 
@@ -16,7 +16,7 @@
 | **Design** | A complete loop: attract screen, three rounds, The Call, verdict, reset for the next visitor. A second screen for the crowd | [Play it](https://alexdim06.github.io/beat-281/), [crowd screen](https://alexdim06.github.io/beat-281/#board) |
 | **Impact** | One plays, the queue takes part: The Call appears on the crowd screen, so everybody can shout an answer, and it calls out when a player passes today's #1. About 90 seconds each, no login, works offline, staff counters and CSV export. No field trial yet | [1,128 rounds in a row](endurance-current.txt) |
 | **Idea** | The opponent is a measured number: 281 ms, the median of 8,915 professional exchanges | [How it is measured](tools/grid/METRIC.md) |
-| **Presentation** | The film shows the whole loop | [Film, 2:51](https://youtu.be/ySnzmpMRH38), [two-minute path](JUDGES.md) |
+| **Presentation** | The film shows the whole loop | [Film, 2:27](https://youtu.be/JPcYsxbncyU), [two-minute path](JUDGES.md) |
 
 ## The game
 
