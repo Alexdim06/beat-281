@@ -8,6 +8,18 @@
 
 **They shoot first. How fast do you hit back?** Beat 281 is a roughly 90-second booth game: one mouse, no login, one offline HTML file. A robot leans out of a window and fires at you. Your answer is timed and raced against the median professional: **281 ms**.
 
+## For judges: where each criterion lives
+
+| Criterion | Short answer | Proof |
+| --- | --- | --- |
+| **Technology, JetBrains tools** | **Junie** built The Call from the match data to the crowd screen: 43 more TypeScript tests, 16 more Python tests, and it stopped twice to ask instead of guessing. **WebStorm** runs the tests and its inspections cover `app/`. **Air** made two scoped edits and caught a wrong number in this README | [The full story, with what went wrong](AI_SHOWCASE.md), [every request to Junie](docs/jetbrains/requests), [its project rules](.junie/AGENTS.md) |
+| **Design** | A complete loop: attract screen, three rounds, The Call, verdict, reset for the next visitor. A second screen for the crowd | [Play it](https://alexdim06.github.io/beat-281/), [crowd screen](https://alexdim06.github.io/beat-281/#board) |
+| **Impact** | Made for a queue: about 90 seconds each, no login, works offline, staff counters and CSV export. No field trial yet | [1,128 rounds in a row](endurance-current.txt) |
+| **Idea** | The opponent is a measured number: 281 ms, the median of 8,915 professional exchanges | [How it is measured](tools/grid/METRIC.md) |
+| **Presentation** | The film shows the whole loop | [Film, 2:51](https://youtu.be/ySnzmpMRH38), [two-minute path](JUDGES.md) |
+
+## The game
+
 | Round | What you do | What it feels like |
 | --- | --- | --- |
 | **1. Entry** | Shoot every hostile in fifteen windows | A pink sight, the simulated pro, races you to each one |
