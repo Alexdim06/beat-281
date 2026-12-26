@@ -2,7 +2,7 @@
 
 *Previously named Skyline Reflex. Unofficial entry for Cloud9 × JetBrains Sky’s The Limit 2026, Event Mini Game.*
 
-**[▶ Play now](https://alexdim06.github.io/beat-281/)** · [Watch the film, 2:51](https://youtu.be/ySnzmpMRH38) · [Open the second screen](https://alexdim06.github.io/beat-281/#board) · [For judges](JUDGES.md)
+**[▶ Play now](https://alexdim06.github.io/beat-281/)** · [Watch the film, 2:51](https://youtu.be/ySnzmpMRH38) · [Open the second screen](https://alexdim06.github.io/beat-281/#board) · [Download the one file](https://github.com/Alexdim06/beat-281/releases/latest) · [For judges](JUDGES.md)
 
 [![Beat 281: they shoot first, can you hit back? Play it in the browser](assets/video-cover.png)](https://alexdim06.github.io/beat-281/)
 
@@ -122,7 +122,7 @@ TypeScript, Vite (with `vite-plugin-singlefile`), Canvas 2D, Web Audio (procedur
 
 ## Tests and QA
 
-All checks ran on the current build. The live-score test replays a whole round and compares what the player sees with the final total.
+All checks ran on the current build. GitHub repeats the type check, the build, the unit tests and the data tests on every push ([test.yml](.github/workflows/test.yml)); the browser tests take about nine minutes and are run by hand. The live-score test replays a whole round and compares what the player sees with the final total.
 
 | Check | Result |
 |---|---|
