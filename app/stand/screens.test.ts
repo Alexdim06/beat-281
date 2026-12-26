@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RunResult } from '../contracts';
-import { cardPayload, drawAttract, drawBoard, drawCard, drawCombo, drawHud, drawResult, drawTierFlash, proDetail, proLine } from './screens';
+import { cardPayload, drawAttract, drawBoard, drawCard, drawCombo, drawHud, drawResult, drawTierFlash, proDetail, proLine, VERDICT_MS } from './screens';
 
 // Any method is a no-op; measureText/createLinearGradient return usable stubs; props are settable.
 function mockCtx(): CanvasRenderingContext2D {
@@ -44,6 +44,19 @@ describe('screens', () => {
       }).not.toThrow();
     });
   }
+
+  it('answers "can you beat 281 ms" alone first, then shows the points', () => {
+    const shown = (t: number) => {
+      const words: string[] = [], ctx = mockCtx() as any;
+      ctx.fillText = (w: string) => { words.push(w); };
+      drawResult(ctx, 1280, 720, t, run, 1, { percentile: 61.7, n: 48210, metricLabel: 'x', source: 'y' }, 9, { title: 'Gold', rankIndex: 2, date: '2026-12-19', best: 9000, games: 3, card: null, qr: null } as any);
+      return words;
+    };
+    expect(shown(1000)).not.toContain('231 ms'); // the race is still on
+    expect(shown(VERDICT_MS - 1)).toEqual(expect.arrayContaining(['YOU', 'PRO', '231 ms', '281 ms', 'YOU BEAT 281!', '50 ms faster']));
+    expect(shown(VERDICT_MS - 1)).not.toContain('ENTRY');
+    expect(shown(VERDICT_MS + 1500)).toEqual(expect.arrayContaining(['5,432', '#1 TODAY', 'ENTRY']));
+  });
 
   it('formats the pro line', () => {
     expect(proLine({ percentile: 61.7, n: 48210, metricLabel: 'first-duel reaction', source: 'pro tier-1 matches 2025-26 (GRID)' }))

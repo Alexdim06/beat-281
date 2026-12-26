@@ -272,8 +272,36 @@ export function standing(rank: number) {
 
 export interface ResultExtra { record?:boolean; ghostTotal?:number; previous?: number; linked?: boolean; level?: number; verdict?: string; title: string; rankIndex: number; /** too few scores today for a percentile */ reactionOnly?: boolean; date: string; best: number; games: number; card: CanvasImageSource | null; qr: boolean[][] | null }
 
+export const VERDICT_MS = 2700;
+/** The game's own question gets its answer first: your median against the pro one, as a race. The points come after it. */
+export function drawVerdict(ctx: Ctx, w: number, h: number, t: number, yours: number, target: number): void {
+  const u = unit(w, h), at = replayRace(yours, target, reduced() ? Infinity : t - 250), done = reduced() || t > 300 + 5 * Math.min(yours, target), ms = Math.round(yours);
+  background(ctx, w, h, t);
+  ctx.fillStyle = '#030719c8'; ctx.fillRect(0, 0, w, h);
+  ctx.save(); ctx.translate(w/2, h/2); ctx.scale(u, u);
+  text(ctx, 'WHO HIT BACK FASTER?', 0, -295, 40, C.white, 'center', 900);
+  [[ 'YOU', ms, C.cyan ], [ 'PRO', target, C.pink ]].forEach(([name, value, color], i) => {
+    const y = -180 + i*140, len = 660;
+    text(ctx, name as string, -560, y, 54, color as string, 'left', 900);
+    ctx.fillStyle = '#ffffff22'; ctx.fillRect(-400, y - 9, len, 18);
+    ctx.fillStyle = color as string; ctx.fillRect(-400, y - 9, len*at[i], 18);
+    ctx.beginPath(); ctx.arc(-400 + len*at[i], y, 24, 0, TAU); ctx.fill();
+    if (done) text(ctx, value + ' ms', 580, y, 74, C.white, 'right', 900, 0, 250);
+  });
+  if (done) {
+    text(ctx, ms < target ? 'YOU BEAT ' + target + '!' : ms === target ? 'DEAD LEVEL' : 'THE PRO, THIS TIME', 0, 112, 104, ms < target ? C.gold : C.white, 'center', 900, 0, 1160);
+    text(ctx, challengeResult(yours, target)!, 0, 200, 44, C.gold, 'center', 800);
+  }
+  text(ctx, 'Your median against the median pro return-fire, GRID pro data 2025', 0, 325, 20, C.dim, 'center', 600);
+  ctx.restore();
+}
+
 export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunResult, rank: number | null, pro: ProComparison | null, secondsLeft: number, x?: ResultExtra): void {
-  const u = unit(w, h);
+  const u = unit(w, h), open = t, target = targetMs();
+  if (rank && x && pro && target && challengeResult(run.medianReactionMs, target)) {
+    if (t < VERDICT_MS) return drawVerdict(ctx, w, h, t, run.medianReactionMs, target);
+    t -= VERDICT_MS;
+  }
   background(ctx, w, h, t);
   const k = Math.max(0, Math.min(1, t / 1200));
   const shown = Math.round(run.total * (1 - Math.pow(1 - k, 3)));
@@ -294,7 +322,6 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
   label(standing(rank), .302, 48, rank === 1 ? C.gold : C.cyan, rank<=3?234:550, 900);
   if (x) {
     label(`${x.reactionOnly ? 'REACTION' : 'SKILL'} TIER  /  ${x.title.toUpperCase()}`, .371, 25, C.white, 550);
-    const target = targetMs();
     const margin = target && pro ? challengeResult(run.medianReactionMs, target) : null;
     if (target && margin) {
       panel(ctx, center-603*u,h*.048,294*u,246*u,u);
@@ -367,7 +394,7 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
     });
   } else label(run.medianReactionMs ? 'No benchmark available' : 'Hit back at least once in round 3 to compare with the pros',.738,21);
   if (x?.level) {
-    const box = rematchBox(w,h), wait = Math.ceil((RESULT_SKIP_MS-t)/1000);
+    const box = rematchBox(w,h), wait = Math.ceil((RESULT_SKIP_MS-open)/1000);
     const tier = x.level === 50 ? 'HARD' : 'ELITE';
     ctx.fillStyle = wait > 0 ? '#253448' : C.cyan;
     ctx.fillRect(box.x,box.y,box.width,box.height);

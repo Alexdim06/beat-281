@@ -87,6 +87,7 @@ for (const [vw, vh] of [[1280, 720], [3840, 2160]] as const) {
         await page.screenshot({ path: path.join(SCREENS, `play-combo-${vw}x${vh}.png`) });
       }
     });
+    await page.waitForTimeout(4000); // the verdict comes before the points
     const dl = page.waitForEvent('download');
     await page.keyboard.press('Shift+Alt+KeyS');
     const download = await dl;
@@ -219,7 +220,7 @@ test('100 ms floor: instant clicks on a live target never score or enter reactio
 test('voluntary rematch advances the rival; reset gives the next visitor p50', async ({page}) => {
   await hookText(page);
   const level = () => page.evaluate(() => (window as any).__skyline.level);
-  // Autoplay skips results at 3s. Use a user-driven run with an accelerated browser clock instead.
+  // Autoplay skips results at 4.5s. Use a user-driven run with an accelerated browser clock instead.
   await page.goto(TARGETS.file + '?test');
   await page.clock.install();
   await page.reload();
@@ -235,7 +236,7 @@ test('voluntary rematch advances the rival; reset gives the next visitor p50', a
       await page.clock.runFor(9500);
       await page.mouse.click(610,350);
     }
-    await page.clock.runFor(2400 + 1500 + 16800);
+    await page.clock.runFor(2400 + 1500 + 16800 + 1500);
     expect(await state(page)).toBe("result");
     if(tier!==50) expect((await drawn(page)).some(line=>line.includes('PTS VS LAST RUN'))).toBe(true);
     await page.mouse.click(640,607);

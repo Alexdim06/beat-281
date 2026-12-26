@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | **Technology, JetBrains tools** | **Junie** built The Call from the match data to the crowd screen: 43 more TypeScript tests, 16 more Python tests, and it stopped twice to ask instead of guessing. **WebStorm** runs the tests and its inspections cover `app/`. **Air** made two scoped edits and caught a wrong number in this README | [The full story, with what went wrong](AI_SHOWCASE.md), [every request to Junie](docs/jetbrains/requests), [its project rules](.junie/AGENTS.md) |
 | **Design** | A complete loop: attract screen, three rounds, The Call, verdict, reset for the next visitor. A second screen for the crowd | [Play it](https://alexdim06.github.io/beat-281/), [crowd screen](https://alexdim06.github.io/beat-281/#board) |
-| **Impact** | Made for a queue: about 90 seconds each, no login, works offline, staff counters and CSV export. No field trial yet | [1,128 rounds in a row](endurance-current.txt) |
+| **Impact** | One plays, the queue takes part: The Call appears on the crowd screen, so everybody can shout an answer, and it calls out when a player passes today's #1. About 90 seconds each, no login, works offline, staff counters and CSV export. No field trial yet | [1,128 rounds in a row](endurance-current.txt) |
 | **Idea** | The opponent is a measured number: 281 ms, the median of 8,915 professional exchanges | [How it is measured](tools/grid/METRIC.md) |
 | **Presentation** | The film shows the whole loop | [Film, 2:51](https://youtu.be/ySnzmpMRH38), [two-minute path](JUDGES.md) |
 
@@ -35,7 +35,7 @@
 | --- | --- |
 | Works with the network cable out | TypeScript, Canvas and Web Audio, no runtime dependencies |
 | Local leaderboard, crowd screen, daily CSV export | [1,128 automated rounds in a row, zero recorded errors](endurance-current.txt) |
-| One-click rematch, automatic reset | [214 passing checks](#tests-and-qa) |
+| One-click rematch, automatic reset | [216 passing checks](#tests-and-qa) |
 | Two-player duel on one keyboard | Every room, robot and sound is [made in code](#art-and-sound-made-in-code) |
 
 <details>
@@ -80,7 +80,7 @@
 
 **Second screen.** During a run, a same-origin BroadcastChannel sends temporary score updates to the crowd view at up to 10 Hz. The screen shows time, combo and the gap to the current leader. It returns to the standings on completion or after 1.5 s without updates. Use one game station per browser profile. Open the same page with `#board` in a second window or monitor. It shows the daily top list and updates live through `BroadcastChannel` and the `storage` event (measured 32 ms over http, 29 ms over `file://`). Scores stay in `localStorage` (max 200 per day, 7 days kept).
 
-**Pro comparison.** After a game the result screen compares your median click time with the distribution of pro return-fire times. Your median and 281 ms also race across the screen five times slower than real time, so the gap is something you see, not just read (`replayRace` in `app/stand/challenge.ts`). The metric is honest about what it is: **return-fire time**, the time from a pro first taking a gun hit from an enemy to that pro's first gun hit back on the same enemy. The data has no "enemy became visible" event, so true visual reaction time cannot be measured; this is the closest reaction-like signal in it. It is a fun proxy, not a lab test: pros answer while already in a fight, a booth player reacts from rest. Samples under 100 ms (already firing) and over 1500 ms (a new engagement) are dropped. The bundled result is n = 8,915 samples from 129 tier-1 series in 2025, median 281 ms. Full definition: [`tools/grid/METRIC.md`](tools/grid/METRIC.md).
+**Pro comparison.** After a game the result screen compares your median click time with the distribution of pro return-fire times. The result opens with that answer alone: your median and 281 ms race across the whole screen, five times slower than real time, and then it says who hit back faster. The points come after it (`drawVerdict` in `app/stand/screens.ts`). The metric is honest about what it is: **return-fire time**, the time from a pro first taking a gun hit from an enemy to that pro's first gun hit back on the same enemy. The data has no "enemy became visible" event, so true visual reaction time cannot be measured; this is the closest reaction-like signal in it. It is a fun proxy, not a lab test: pros answer while already in a fight, a booth player reacts from rest. Samples under 100 ms (already firing) and over 1500 ms (a new engagement) are dropped. The bundled result is n = 8,915 samples from 129 tier-1 series in 2025, median 281 ms. Full definition: [`tools/grid/METRIC.md`](tools/grid/METRIC.md).
 
 **Cloud9's five.** The result screen also shows the 2025 VCT Americas line-up, mitch, neT, OXY, v1c and Xeppaa, each with their own median by the same definition (266 to 301 ms, 124 to 153 exchanges each). Beat one and the name turns gold. The five are listed alphabetically and never ranked: with samples this small their medians are too close to say who is faster. These are the players of the 2025 season, not a current roster. Names appear as plain text, with no logos and no endorsement.
 
@@ -138,7 +138,7 @@ All checks ran on the current build. GitHub repeats the type check, the build, t
 
 | Check | Result |
 |---|---|
-| Vitest unit tests | 153/153 |
+| Vitest unit tests | 154/154 |
 | Python `unittest` (tools/grid) | 30/30 |
 | Playwright E2E (HTTP, simulated HTTPS and `file://`) | 32/32 |
 | `tsc --noEmit` | clean |

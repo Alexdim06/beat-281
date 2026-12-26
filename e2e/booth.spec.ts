@@ -109,7 +109,9 @@ test('real mouse run: score + today rank, auto-return, persists across reload; r
   await page.goto(TARGETS.http + '?test');
   await page.screenshot({ path: path.join(SCREENS, 'attract-1280x720.png') });
   const run = await playWithMouse(page);
-  await page.waitForTimeout(1500); // score count-up
+  await page.waitForTimeout(700);
+  if (run.medianReactionMs) expect(await drawn(page)).toContain('WHO HIT BACK FASTER?'); // the one answer comes before the points
+  await page.waitForTimeout(3700); // verdict, then score count-up
   const texts = await drawn(page);
   await page.screenshot({ path: path.join(SCREENS, 'result-1280x720.png') });
   expect(run.total).toBeGreaterThan(0);

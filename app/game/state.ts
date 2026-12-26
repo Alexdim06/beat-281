@@ -9,7 +9,7 @@ import { medianReactionMs, totalScore } from './scoring';
 
 export type Mode = 'attract' | 'countdown' | 'play' | 'result';
 export type GameEvent = 'start' | 'phase' | 'hit' | 'miss' | 'ambush' | 'call-right' | 'call-wrong' | 'end';
-export const COUNTDOWN_MS = 3000, INTRO_MS = 1500, RESULT_MS = 15000, RESULT_SKIP_MS = 3000, IDLE_MS = 20000;
+export const COUNTDOWN_MS = 3000, INTRO_MS = 1500, RESULT_MS = 15000, RESULT_SKIP_MS = 4500, IDLE_MS = 20000;
 export const SESSION_MS = COUNTDOWN_MS + PHASE_IDS.length * (INTRO_MS + PHASE_MS) + INTRO_MS + CALL_MS;
 
 export type GameRunResult = RunResult & { callPoints: number; callRight: number };
