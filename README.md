@@ -176,4 +176,4 @@ Junie wrote The Call from start to finish. The game was tested and reviewed in W
 
 ## Author and licence
 
-Aleksandar Dimitrov ([github.com/Alexdim06](https://github.com/Alexdim06)). Released under the [MIT License](LICENSE).
+Aleksandar Dimitrov ([github.com/Alexdim06](https://github.com/Alexdim06)), a university student who works alone. Released under the [MIT License](LICENSE).
