@@ -4,7 +4,7 @@
 import type { LeaderboardEntry } from '../contracts';
 
 let PREFIX = 'skyline:day:';
-export const MAX_PER_DAY = 200;
+export const MAX_PER_DAY = 1000; // At 90 seconds per round, one mouse can finish at most 960 rounds in 24 hours.
 export const KEEP_DAYS = 7;
 
 const mem = new Map<string, LeaderboardEntry[]>(); // used when localStorage is unusable

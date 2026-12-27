@@ -14,6 +14,7 @@ This is the story of that number, of the bug that got past 95 green tests a few 
 | 2 | **WebStorm** test runner | A live race against today's leader | 95 tests green, score still wrong | One test that plays a whole round |
 | 3 | **JetBrains Air** | Two small, scoped edits | My README was out of date | A question I put inside the request |
 | 4 | **Junie** in the terminal | A new round, from the match data to the crowd screen | My requests, three times | Junie stopping, a second count, 2,000 simulated runs |
+| 5 | **Junie** in the terminal | A building with 281 windows for the crowd screen | 163 tests green, the lights made a diagonal line | Looking at the picture |
 
 ## 1. Ten before, ten after
 
@@ -134,13 +135,33 @@ Junie wrote the counting script, the rules, the drawing, the sound cues, the cro
 
 Some of the tests for my first version of the rules were rewritten along the way, because I asked for it. The requests say which.
 
+## 167 green tests and a diagonal line
+
+On 27 December I wanted something for the visitors who never reach the top ten. **A building with 281 windows** on the crowd screen, dark in the morning. Every finished round lights one window: blue, or gold if you beat 281 ms. Junie got [the rules](docs/jetbrains/requests/6-light-the-building.md), not the drawing.
+
+**It did not write a line.** It answered that my idea breaks: the leaderboard keeps 200 scores and drops the lowest, so windows would go dark again and change places. True. A round takes 90 seconds, so one mouse cannot play more than 960 in a day, and [the limit became 1,000](docs/jetbrains/requests/6b-a-day-has-960-rounds.md).
+
+**It stopped again**, with a third test that I had missed, and [two fair questions](docs/jetbrains/requests/6c-three-answers.md). Then it wrote the rules and nine tests. All 163 were green. One of them was called *spreads the first windows*.
+
+Then I put it on the screen (left):
+
+![Left: the first 46 windows form one diagonal line. Right: the same rounds after the fix, spread over the building](docs/jetbrains/building-before-after.jpg)
+
+A step of 107 spreads the numbers from 0 to 280 very well. On a wall with 14 windows per floor it draws a line. The test checked numbers. The crowd sees a wall.
+
+My request had said "spread over the whole building" and not how to measure it. So [the next one did](docs/jetbrains/requests/6d-the-picture-says-no.md): no two neighbours among the first 20 lights, every quarter of the building gets its share, no long lines, and the light on the roof comes last. Junie wrote these four as tests first, and all four failed: touching lights, an empty quarter, a line of eight, and the roof already lit in round 22. Then it changed the order. 163 before, 167 after, no older test touched.
+
+**A picture is a test too.** You only have to write down what is wrong with it.
+
+**One more, from the same day.** The full browser run failed in a place nobody had touched: no blue teammate ever appeared in Hit Back. Everyone gets the same targets on the same date, and that date had drawn none after the first hostile. A count over the next 365 dates found 34 days with no teammate at all. The unit tests used fixed seeds, so they could not see the calendar. Now every day opens with a hostile and has at least one teammate, and test number 168 checks 3,000 days.
+
 ## Check it yourself
 
 Open the repository in WebStorm. The run configurations [`All tests` and `Build`](.idea/runConfigurations) are included.
 
 | Check | Today |
 |---|---|
-| `npm test` | 152 tests |
+| `npm test` | 168 tests |
 | `python3 -m unittest discover tools/grid` | 30 tests |
 | `npm run build && npm run e2e` | 32 browser scenarios |
 | Automated rounds in a row | [1,128, zero recorded errors](endurance-current.txt) |

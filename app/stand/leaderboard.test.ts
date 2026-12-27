@@ -141,17 +141,17 @@ describe('leaderboard', () => {
     expect(localStorage.getItem('skyline:day:2026-12-20')).not.toBeNull();
   });
 
-  it('stores at most 200 scores while returning the incoming score rank', async () => {
+  it('stores at most MAX_PER_DAY scores while returning the incoming score rank', async () => {
     const lb = await fresh();
     for (let i = 0; i < lb.MAX_PER_DAY; i++) lb.addScore(e(`P${i}`, 1000 - i, 250, i));
-    expect(JSON.parse(localStorage.getItem('skyline:day:2026-12-18')!)).toHaveLength(200);
+    expect(JSON.parse(localStorage.getItem('skyline:day:2026-12-18')!)).toHaveLength(lb.MAX_PER_DAY);
 
-    expect(lb.addScore(e('LOW', 0))).toBe(201);
+    expect(lb.addScore(e('LOW', 0))).toBe(lb.MAX_PER_DAY + 1);
     expect(lb.addScore(e('REPLACEMENT', 1001))).toBe(1);
     const stored = JSON.parse(localStorage.getItem('skyline:day:2026-12-18')!) as LeaderboardEntry[];
-    expect(stored).toHaveLength(200);
+    expect(stored).toHaveLength(lb.MAX_PER_DAY);
     expect(stored[0].callsign).toBe('REPLACEMENT');
-    expect(stored.some((x) => x.callsign === 'P199' || x.callsign === 'LOW')).toBe(false);
+    expect(stored.some((x) => x.callsign === `P${lb.MAX_PER_DAY - 1}` || x.callsign === 'LOW')).toBe(false);
   });
 });
 

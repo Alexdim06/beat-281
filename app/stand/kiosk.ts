@@ -1,7 +1,10 @@
 import {showdown,isMirror,coup,COUP_MS,leadCall,LEAD_MS,type Coup,type Mirror} from './showdown';
 import { crowdChannel, nextLead, validFeed, type Feed, type Lead } from './spectator';
 // Booth hardening + hidden operator hotkeys + the second-screen board (#board).
-import { clearToday, onLeaderboardChange, topToday } from './leaderboard';
+import { clearToday, MAX_PER_DAY, onLeaderboardChange, topToday } from './leaderboard';
+import { building } from '../game/building';
+import { targetMs } from './challenge';
+import { drawLight, LIGHT_MS } from './tower';
 import { drawBoard } from './screens';
 import { drawCall, drawCallIntro } from './call';
 
@@ -23,19 +26,23 @@ export function startBoard(canvas: HTMLCanvasElement, test=false): void {
     received=performance.now();
     lead=live&&live.stage<3?(live.ghost===undefined||!live.score?null:nextLead(lead,live.score-live.ghost,received)):null;
   };
-  let top = topToday(10);
-  let sig = JSON.stringify(top);
+  const target = targetMs() ?? 0;
+  let day = topToday(MAX_PER_DAY), top = day.slice(0, 10), lights = building(day, target), litAt = -Infinity;
+  let sig = JSON.stringify(day);
   let newestAt: number | null = top.length ? Math.max(...top.map((e) => e.at)) : null;
   let changedAt = -Infinity;
   let fallen: Coup | null = null;
 
   const refresh = () => {
-    const next = topToday(10);
-    const s = JSON.stringify(next);
+    day = topToday(MAX_PER_DAY);
+    const next = day.slice(0, 10);
+    const s = JSON.stringify(day);
     if (s === sig) return;
     const prevNewest = newestAt, was = top[0], now1 = next[0];
     if (was && now1 && now1.total > was.total) fallen = { at: performance.now(), name: now1.callsign, score: now1.total, old: was.callsign, by: now1.total - was.total };
-    top = next; sig = s;
+    const lit = lights.lit;
+    top = next; sig = s; lights = building(day, target);
+    if (lights.lit > lit) litAt = performance.now() + (fallen && performance.now() - fallen.at < COUP_MS ? COUP_MS : 0); // a fallen leader goes first
     newestAt = top.length ? Math.max(...top.map((e) => e.at)) : null;
     if (newestAt !== prevNewest) changedAt = performance.now();
   };
@@ -56,7 +63,9 @@ export function startBoard(canvas: HTMLCanvasElement, test=false): void {
     else if(fallen && t-fallen.at<COUP_MS)coup(ctx,w,h,t-fallen.at,fallen);
     else if(mirror && t-received<1500)showdown(ctx,w,h,t,mirror,true);
     else {
-      drawBoard(ctx, w, h, t, top, newestAt, flash, t-received<1500?live:null);
+      const on = live && t-received<1500;
+      drawBoard(ctx, w, h, t, top, newestAt, flash, on?live:null, lights);
+      if (!on && t>=litAt && t-litAt<LIGHT_MS) drawLight(ctx,w,h,t,t-litAt,lights,target);
       if(lead&&t-lead.at<LEAD_MS&&t-received<1500)leadCall(ctx,w,h,t-lead.at,lead.ahead,live?.name??'');
     }
     requestAnimationFrame(frame);

@@ -25,3 +25,16 @@ it('HIT BACK: only hostiles shoot, always from a window near the centre, and nev
   expect(Math.min(...waits)).toBeGreaterThan(500);
   expect(Math.max(...waits) - Math.min(...waits)).toBeGreaterThan(900);
 });
+
+it('HIT BACK: every day starts with a hostile and shows at least one teammate after it', () => {
+  const bad: number[] = [];
+  for (let seed = 1; seed <= 3000; seed++) {
+    const p = createPhase('hitback', seed * 7919, 0), order: boolean[] = [];
+    for (let now = 0; !isOver(p, now); now += 16) {
+      updatePhase(p, now, false, 0, 0); // nobody shoots: the slowest round, so the fewest targets
+      if (p.spawned + p.nogoSpawned > order.length) order.push(p.t.go);
+    }
+    if (!order[0] || !order.includes(false)) bad.push(seed);
+  }
+  expect(bad.length).toBe(0);
+});

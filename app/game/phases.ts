@@ -65,7 +65,9 @@ function spawn(p: Phase, now: number) {
     if (Math.hypot(x - t.x, y - t.y) > 280) break;
   }
   t.x = x; t.y = y; t.r = r; t.alive = true; t.spawnAt = now; t.expireAt = now + life;
-  t.go = flick || p.rng() >= 0.25;
+  // A whole day shares one seed, so chance alone would give some days no teammate to spare.
+  const n = p.spawned + p.nogoSpawned, roll = flick || p.rng() >= 0.25;
+  t.go = flick || n === 0 || (roll && !(n === 3 && !p.nogoSpawned));
   if (t.go) p.spawned++; else p.nogoSpawned++;
 }
 

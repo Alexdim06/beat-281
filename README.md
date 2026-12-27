@@ -12,8 +12,8 @@
 
 | Criterion | Short answer | Proof |
 | --- | --- | --- |
-| **Technology, JetBrains tools** | **Junie** built The Call from the match data to the crowd screen: 43 more TypeScript tests, 16 more Python tests, and it stopped twice to ask instead of guessing. **WebStorm** runs the tests and its inspections cover `app/`. **Air** made two scoped edits and caught a wrong number in this README | [The full story, with what went wrong](AI_SHOWCASE.md), [every request to Junie](docs/jetbrains/requests), [its project rules](.junie/AGENTS.md) |
-| **Design** | A complete loop: attract screen, three rounds, The Call, verdict, reset for the next visitor. A second screen for the crowd | [Play it](https://alexdim06.github.io/beat-281/), [crowd screen](https://alexdim06.github.io/beat-281/#board) |
+| **Technology, JetBrains tools** | **Junie** built The Call from the match data to the crowd screen: 43 more TypeScript tests, 16 more Python tests. Then it wrote the rules of the building with 281 windows, and stopped twice before the first line because my idea had holes. **WebStorm** runs the tests and its inspections cover `app/`. **Air** made two scoped edits and caught a wrong number in this README | [The full story, with what went wrong](AI_SHOWCASE.md), [every request to Junie](docs/jetbrains/requests), [its project rules](.junie/AGENTS.md) |
+| **Design** | A complete loop: attract screen, three rounds, The Call, verdict, reset for the next visitor. A second screen for the crowd, where every round lights one of 281 windows | [Play it](https://alexdim06.github.io/beat-281/), [crowd screen](https://alexdim06.github.io/beat-281/#board) |
 | **Impact** | One plays, the queue takes part: The Call appears on the crowd screen, so everybody can shout an answer, and it calls out when a player passes today's #1. About 90 seconds each, no login, works offline, staff counters and CSV export. No field trial yet | [1,128 rounds in a row](endurance-current.txt) |
 | **Idea** | The opponent is a measured number: 281 ms, the median of 8,915 professional exchanges | [How it is measured](tools/grid/METRIC.md) |
 | **Presentation** | The film shows the whole loop | [Film, 2:27](https://youtu.be/JPcYsxbncyU), [two-minute path](JUDGES.md) |
@@ -78,7 +78,11 @@
 
 **Kiosk mode.** Context menu, text selection and drag are blocked, a right click does not start a game, the screen returns to the attract loop by itself, and a hidden operator resets a game in under 100 ms (`Shift+Alt+R`). `Shift+Alt+C` pressed twice within 3 s clears today's board and operator counters, `Shift+Alt+B` opens the board window.
 
-**Second screen.** During a run, a same-origin BroadcastChannel sends temporary score updates to the crowd view at up to 10 Hz. The screen shows time, combo and the gap to the current leader. It returns to the standings on completion or after 1.5 s without updates. Use one game station per browser profile. Open the same page with `#board` in a second window or monitor. It shows the daily top list and updates live through `BroadcastChannel` and the `storage` event (measured 32 ms over http, 29 ms over `file://`). Scores stay in `localStorage` (max 200 per day, 7 days kept).
+**Second screen.** During a run, a same-origin BroadcastChannel sends temporary score updates to the crowd view at up to 10 Hz. The screen shows time, combo and the gap to the current leader. It returns to the standings on completion or after 1.5 s without updates. Use one game station per browser profile. Open the same page with `#board` in a second window or monitor. It shows the daily top list and updates live through `BroadcastChannel` and the `storage` event (measured 32 ms over http, 29 ms over `file://`). Scores stay in `localStorage` (max 1,000 per day, more than one mouse can play in 24 hours; 7 days kept).
+
+**Light the building.** Next to the top ten stands a dark building with 281 windows. Every finished round lights one: blue, or gold if the median was under 281 ms. The crowd screen shows each new light with the callsign, and the light on the roof is kept for round 281. So a visitor who will never reach the top ten still leaves something behind, and the queue has a goal for the day. Rules by Junie in [`building.ts`](app/game/building.ts), drawing in [`tower.ts`](app/stand/tower.ts).
+
+<p align="center"><img src="docs/jetbrains/building-light.jpg" alt="Crowd screen: RUBY-FOX-42 lights window 47 of 281 in gold, with 243 ms" width="720"><br><sub>Test data, not real visitors.</sub></p>
 
 **Pro comparison.** After a game the result screen compares your median click time with the distribution of pro return-fire times. The result opens with that answer alone: your median and 281 ms race across the whole screen, five times slower than real time, and then it says who hit back faster. The points come after it (`drawVerdict` in `app/stand/screens.ts`). The metric is honest about what it is: **return-fire time**, the time from a pro first taking a gun hit from an enemy to that pro's first gun hit back on the same enemy. The data has no "enemy became visible" event, so true visual reaction time cannot be measured; this is the closest reaction-like signal in it. It is a fun proxy, not a lab test: pros answer while already in a fight, a booth player reacts from rest. Samples under 100 ms (already firing) and over 1500 ms (a new engagement) are dropped. The bundled result is n = 8,915 samples from 129 tier-1 series in 2025, median 281 ms. Full definition: [`tools/grid/METRIC.md`](tools/grid/METRIC.md).
 
@@ -138,7 +142,7 @@ All checks ran on the current build. GitHub repeats the type check, the build, t
 
 | Check | Result |
 |---|---|
-| Vitest unit tests | 154/154 |
+| Vitest unit tests | 168/168 |
 | Python `unittest` (tools/grid) | 30/30 |
 | Playwright E2E (HTTP, simulated HTTPS and `file://`) | 32/32 |
 | `tsc --noEmit` | clean |

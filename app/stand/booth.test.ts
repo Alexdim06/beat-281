@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { addScore, clearToday, topToday } from './leaderboard';
+import { addScore, clearToday, MAX_PER_DAY, topToday } from './leaderboard';
 import { standing } from './screens';
 import { boothStats } from './operator';
 import { parseScore, shareLink } from './share';
@@ -12,15 +12,15 @@ beforeEach(() => {
 });
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); localStorage.clear(); });
 
-it('labels both dropped scores honestly after 202 descending rounds', () => {
-  const ranks = Array.from({length:202}, (_,i) => standing(addScore({
+it('labels both dropped scores honestly after MAX_PER_DAY plus two descending rounds', () => {
+  const ranks = Array.from({length:MAX_PER_DAY+2}, (_,i) => standing(addScore({
     callsign:'P'+i, total:9000-i, medianReactionMs:230, at:Date.now()+i
   })));
-  expect(ranks.slice(-3)).toEqual(['#200 TODAY','OUTSIDE TOP 200','OUTSIDE TOP 200']);
-  expect(topToday(300)).toHaveLength(200);
+  expect(ranks.slice(-3)).toEqual([`#${MAX_PER_DAY} TODAY`,`OUTSIDE TOP ${MAX_PER_DAY}`,`OUTSIDE TOP ${MAX_PER_DAY}`]);
+  expect(topToday(MAX_PER_DAY+2)).toHaveLength(MAX_PER_DAY);
 });
 
-it('counts 1100 rounds independently of the 200-score board and excludes a tie', () => {
+it('counts 1100 rounds independently of the 1000-score board and excludes a tie', () => {
   const stats = boothStats(false);
   for (let i=0; i<1100; i++) stats.finish(i%2 ? 281 : 280, i%4===1);
   expect(boothStats(false).read()).toMatchObject({ runs:1100, wins:550, rematches:275 });

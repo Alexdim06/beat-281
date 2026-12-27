@@ -11,6 +11,8 @@ import { MAX_PER_DAY } from './leaderboard';
 // `t` is milliseconds: absolute (performance.now) for attract/board, ms since the screen opened for drawResult.
 import { rematchBox } from './duelLevel';
 import { RESULT_SKIP_MS } from '../game/state';
+import { WINDOW_COUNT, type Building } from '../game/building';
+import { drawBuilding } from './tower';
 import { challengeResult, replayRace, targetMs } from './challenge';
 import { LINEUP, lineupBeaten } from '../data/benchmarks';
 import { LOGO_URI } from './logo';
@@ -362,7 +364,7 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
       text(ctx,x.linked ? 'SCAN TO SAVE CARD' : 'SCAN FOR SCORE DATA',center+453*u,h*.045+197*u,17*u,C.white,'center',800,0,292*u);
     }
     const gap = x.best - run.total;
-    label(`${x.games} ${x.games === 1 ? 'SCORE' : 'SCORES'} SAVED   /   ${gap > 0 ? gap.toLocaleString('en-US') + ' PTS TO TIE THE LEADER' : rank === 1 ? 'DAILY LEADER' : 'TIED ON POINTS'}   /   UNOFFICIAL ENTRY`, .977, 17, C.white, 680);
+    label(`${x.games > WINDOW_COUNT ? x.games + ' SCORES SAVED' : `YOU LIT WINDOW ${x.games} OF ${WINDOW_COUNT}`}   /   ${gap > 0 ? gap.toLocaleString('en-US') + ' PTS TO TIE THE LEADER' : rank === 1 ? 'DAILY LEADER' : 'TIED ON POINTS'}   /   UNOFFICIAL ENTRY`, .977, 17, C.white, 680);
   }
   const hasCall = run.callPoints !== undefined, cw = (hasCall ? 282 : 376)*u, py = h*.417;
   run.phases.forEach((p,i) => {
@@ -410,7 +412,7 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
 }
 
 /** Second-screen board. highlightAt = `at` of the newest score; flash 0..1 animates it. */
-export function drawBoard(ctx: Ctx, w: number, h: number, t: number, top: LeaderboardEntry[], highlightAt: number | null, flash: number, live: Feed|null=null): void {
+export function drawBoard(ctx: Ctx, w: number, h: number, t: number, top: LeaderboardEntry[], highlightAt: number | null, flash: number, live: Feed|null=null, lights: Building|null=null): void {
   const u = unit(w, h);
   background(ctx, w, h, t);
   if(live){
@@ -439,16 +441,21 @@ export function drawBoard(ctx: Ctx, w: number, h: number, t: number, top: Leader
     }
     ctx.restore();footer(ctx,w,h,u);return;
   }
-  text(ctx, "TODAY'S TOP 10", w / 2, 64 * u, 64 * u, C.cyan, 'center', 900, 20 * u);
-  text(ctx, 'BEAT 281 · play at the booth', w / 2, 116 * u, 24 * u, C.dim, 'center', 600);
-  const pw = Math.min(w * 0.92, 1100 * u), px = (w - pw) / 2, py = 146 * u, ph = h - py - 44 * u;
+  const beside = lights && w >= h, all = Math.min(w * 0.94, 1210 * u), tower = beside ? 340 * u : 0;
+  const pw = Math.min(all - tower, 1100 * u), px = (w - pw - tower) / 2, py = 146 * u, ph = h - py - 44 * u, mx = px + pw / 2;
+  text(ctx, "TODAY'S TOP 10", mx, 64 * u, 64 * u, C.cyan, 'center', 900, 20 * u);
+  text(ctx, 'BEAT 281 · play at the booth', mx, 116 * u, 24 * u, C.dim, 'center', 600);
+  if (beside) {
+    ctx.fillStyle = '#04081bb8'; ctx.beginPath(); ctx.roundRect(px + pw + 20 * u, 26 * u, 320 * u, h - 70 * u, 12 * u); ctx.fill();
+    drawBuilding(ctx, px + pw + 30 * u, 42 * u, 300 * u, h - 98 * u, u, lights, t, targetMs() ?? 0);
+  }
   panel(ctx, px, py, pw, ph, u);
   const list = top.slice(0, 10);
   if (list.length) rows(ctx, list, px, py + 8 * u, pw, (ph - 16 * u) / 10, 36 * u, highlightAt, flash);
   else {
-    text(ctx,'SET THE FIRST SCORE',w/2,py+ph*.28,55*u,C.white,'center',900);
-    text(ctx,targetMs()?'BEAT '+targetMs()+' ms':'BEAT 281',w/2,py+ph*.51,92*u,C.cyan,'center',900,14*u);
-    text(ctx,'ONE MOUSE    /    THREE DRILLS + THE CALL    /    ~90 SEC',w/2,py+ph*.75,30*u,C.gold);
+    text(ctx,'SET THE FIRST SCORE',mx,py+ph*.28,55*u,C.white,'center',900);
+    text(ctx,targetMs()?'BEAT '+targetMs()+' ms':'BEAT 281',mx,py+ph*.51,92*u,C.cyan,'center',900,14*u);
+    text(ctx,'ONE MOUSE    /    THREE DRILLS + THE CALL    /    ~90 SEC',mx,py+ph*.75,30*u,C.gold,'center',800,0,pw*.92);
   }
   footer(ctx, w, h, u);
 }

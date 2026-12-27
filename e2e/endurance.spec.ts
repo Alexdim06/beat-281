@@ -45,6 +45,6 @@ test(`endurance: ${N} consecutive games at ${speed}x`, async ({ page }) => {
   expect(w.external).toEqual([]);
   expect(w.errors).toEqual([]);
   expect(c.heapMB).toBeLessThan(a.heapMB * 1.5 + 2);
-  expect(c.lsEntries).toBeLessThanOrEqual(200);
+  expect(c.lsEntries).toBeLessThanOrEqual(1000);
   expect(c.nodes).toBeLessThanOrEqual(b.nodes + 50);
 });

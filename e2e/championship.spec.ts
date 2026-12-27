@@ -64,6 +64,7 @@ test('the crowd screen announces a new leader, but not the first score',async({p
   await save('BLAZE-LYNX-92',5000);
   await expect.poll(()=>drawn(board),{timeout:5000}).toContain('BLAZE-LYNX-92');
   expect(await drawn(board)).not.toContain('NEW   #1');
+  await expect.poll(()=>drawn(board),{timeout:5000}).toContain('WINDOW 1 OF 281');
   await save('NOVA-COMET-35',5304);
   await expect.poll(()=>drawn(board),{timeout:5000}).toContain('BLAZE-LYNX-92 falls to #2, by 304 points');
   await board.waitForTimeout(700);await board.screenshot({path:SCREENS+'/coup.png'});
