@@ -4,7 +4,8 @@ import { RivalSight } from './stand/rival';
 import { Title } from './stand/title';
 import { callView, relay } from './stand/spectator';
 import { drawCall, drawCallIntro } from './stand/call';
-import { reduced, halo } from './stand/arena';
+import { reduced, halo, touch } from './stand/arena';
+import { showBoth } from './stand/both';
 import { boom, BOOM_MS, falling, FALL_MS, hitMarker, HOSTILE, hurt, site, siteField, SILL, TEAM, Weapon, weatherField, WIN_TOP, WIN_W } from './stand/site';
 import { boothStats, showStats } from './stand/operator';
 import { shareLink, showSharedCard } from './stand/share';
@@ -20,7 +21,7 @@ import { encodeQr } from './stand/qr';
 import { MIN_POOL, rankFor } from './stand/ranks';
 import { installKiosk, isBoardView, startBoard } from './stand/kiosk';
 import { addScore, allTotals, memoryOnly, onLeaderboardChange, setLeaderboardNamespace, todayStats, topToday } from './stand/leaderboard';
-import { attractScene, CARD_H, CARD_W, cardPayload, drawAttract, drawCard, drawCombo, drawDuel, drawHud, drawMuted, drawResult, drawStorageWarn, drawTarget, drawTierFlash, PHASES, proLine, type AttractInfo, type CardData, type ResultExtra } from './stand/screens';
+import { attractScene, CARD_H, CARD_W, cardPayload, drawAttract, drawCard, drawCombo, drawDuel, drawHud, drawMuted, drawResult, drawStorageWarn, drawTarget, drawTierFlash, NOTICE, PHASES, proLine, type AttractInfo, type CardData, type ResultExtra } from './stand/screens';
 import { FIELD_H, FIELD_W, INSTRUCTIONS, PHASE_IDS, WINDOWS } from './game/phases';
 import { COUNTDOWN_MS, createGame, liveScore, phaseTimeLeft, pointerDown, pointerMove, pointerUp, reset, RESULT_MS, RESULT_SKIP_MS, update, type Game } from './game/state';
 
@@ -29,7 +30,8 @@ const params = new URLSearchParams(location.search);
 const autoplay = params.has('autoplay'), testMode = autoplay || params.has('test');
 if (testMode) setLeaderboardNamespace('skyline-test:'); // bots/e2e never touch the real board (incl. ?test#board)
 
-if (location.hash.startsWith('#score=')) showSharedCard(canvas);
+if (params.has('both')) showBoth(NOTICE);
+else if (location.hash.startsWith('#score=')) showSharedCard(canvas);
 else if (isBoardView()) startBoard(canvas,testMode);
 else boot();
 
@@ -245,13 +247,14 @@ function boot() {
 
   // --- ?autoplay bot (endurance test): drives the same input API the mouse uses ---
   let botDelay = 260;
+  const shown = speed === 1; // somebody may be watching (?both): glide to the target, fire the gun, leave time to read
   function bot(now: number) {
     const p = g.phase;
     if (g.mode === 'attract') { pointerDown(g, FIELD_W / 2, FIELD_H / 2, now); pointerUp(g); }
-    else if (g.mode === 'result') { if (now - g.modeAt >= RESULT_SKIP_MS) { pointerDown(g, 0, 0, now); pointerUp(g); } }
+    else if (g.mode === 'result') { if (now - g.modeAt >= (shown ? 11000 : RESULT_SKIP_MS)) { pointerDown(g, 0, 0, now); pointerUp(g); } }
     else if (g.mode === 'play' && g.call && !g.intro) {
       if (g.down) pointerUp(g);
-      if (g.call.phase === 'open' && now - g.call.startedAt >= 300) {
+      if (g.call.phase === 'open' && now - g.call.startedAt >= (shown ? 2000 : 300)) {
         pointerDown(g, 400, FIELD_H / 2, now); pointerUp(g);
       }
     }
@@ -261,8 +264,10 @@ function boot() {
         if (!g.down) pointerDown(g, p.t.x, p.t.y, now);
       } else {
         if (g.down) pointerUp(g);
+        if (shown && p.t.alive && p.t.go) pointerMove(g, g.px + (p.t.x - g.px) * .12, g.py + (p.t.y - g.py) * .12, now);
         if (p.t.alive && p.t.go && now - p.t.spawnAt >= botDelay) {
           pointerDown(g, p.t.x, p.t.y, now); pointerUp(g);
+          if (shown) gun.fire(performance.now(), g.px, g.py, false);
           botDelay = 220 + Math.random() * 200;
         }
       }
@@ -388,7 +393,7 @@ function boot() {
         const band = ctx.createLinearGradient(0, 0, w, 0); band.addColorStop(0, '#04081200'); band.addColorStop(.25, '#040812d9'); band.addColorStop(.75, '#040812d9'); band.addColorStop(1, '#04081200');
         ctx.fillStyle = band; ctx.fillRect(0, h / 2 - m * 0.13, w, m * 0.24);
         bigText(`ROUND ${g.phaseIndex + 1}/3  ${PHASES[id].name}`, m * 0.09, h / 2 - m * 0.06);
-        bigText(INSTRUCTIONS[id], m * 0.045, h / 2 + m * 0.05, '#7ff6ff');
+        bigText(id === 'track' && touch() ? 'KEEP YOUR FINGER ON THE DRONE' : INSTRUCTIONS[id], m * 0.045, h / 2 + m * 0.05, '#7ff6ff');
         ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
       }
       drawHud(ctx, w, h, id, g.phaseIndex, phaseTimeLeft(g, now), liveScore(g,now));

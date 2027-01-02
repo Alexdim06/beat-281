@@ -32,6 +32,12 @@ export function compareToPros(medianReactionMs: number): ProComparison | null {
   return compareWith(data as BenchmarkTable, medianReactionMs);
 }
 
+/** Share of pro answers in each 50 ms from 100 to 1000 ms, for the picture on the attract screen. */
+export function proBars(t: BenchmarkTable = data): number[] {
+  const q = t.quantilesMs;
+  return t.available && q?.length === 101 ? Array.from({ length: 18 }, (_, i) => shareSlower(q, 100 + 50 * i) - shareSlower(q, 150 + 50 * i)) : [];
+}
+
 /** Short pro-data fact lines for the attract screen (aggregates only). Empty when the table is unavailable. */
 export function factsFrom(t: BenchmarkTable): string[] {
   const q = t.quantilesMs;

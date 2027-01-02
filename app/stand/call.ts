@@ -1,4 +1,4 @@
-import { reduced } from './arena';
+import { reduced, touch } from './arena';
 import { figure, flipped, site } from './site';
 
 type Ctx = CanvasRenderingContext2D;
@@ -91,7 +91,7 @@ export function drawCall(c: Ctx, w: number, h: number, view: CallView, now: numb
   if (answer && n !== undefined && Number.isFinite(n)) {
     label(c, `COUNTED IN ${n.toLocaleString('en-US')} PRO ROUNDS`, 800, crowd ? 555 : 545, 30, GOLD);
   } else if (!crowd && !answer) {
-    label(c, 'CLICK LEFT OR RIGHT', 800, 545, 30, CYAN);
+    label(c, touch() ? 'TAP LEFT OR RIGHT' : 'CLICK LEFT OR RIGHT', 800, 545, 30, CYAN);
   }
 
   for (const [side, x, value] of [['left', 30, view.left], ['right', 810, view.right]] as const) {

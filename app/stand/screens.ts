@@ -2,7 +2,7 @@ import {fireworks} from './showdown';
 import {coaching} from '../game/championship';
 import type { Feed } from './spectator';
 import { PHASE_IDS } from '../game/phases';
-import { reduced, award } from './arena';
+import { reduced, award, touch } from './arena';
 import { drone, figure, HOSTILE, site, TEAM } from './site';
 import { PLAY, Title } from './title';
 import { MAX_PER_DAY } from './leaderboard';
@@ -14,7 +14,7 @@ import { RESULT_SKIP_MS } from '../game/state';
 import { WINDOW_COUNT, type Building } from '../game/building';
 import { drawBuilding } from './tower';
 import { challengeResult, replayRace, targetMs } from './challenge';
-import { LINEUP, lineupBeaten } from '../data/benchmarks';
+import { LINEUP, lineupBeaten, proBars } from '../data/benchmarks';
 import { LOGO_URI } from './logo';
 import type { LeaderboardEntry, PhaseId, ProComparison, RunResult } from '../contracts';
 
@@ -87,6 +87,21 @@ export function drawTarget(ctx: Ctx, x: number, y: number, r: number, kind: Targ
   if (kind === 'track') drone(ctx, x, y, r, now, hot); else figure(ctx, x, y, r, kind === 'nogo', now);
 }
 
+/** The pro answers behind the median, 50 ms per bar: blue is faster than the target. The slowest 6% run past the right edge. */
+function drawPros(ctx: Ctx, x: number, y: number, bw: number, bh: number, u: number): void {
+  const bars = proBars(), goal = targetMs(), most = Math.max(...bars), one = bw / bars.length, left = x - bw / 2;
+  if (!bars.length || goal === null || bh < 20 * u) return;
+  const at = left + (goal - 100) / 50 * one;
+  const fill = (color: string, from: number, to: number) => {
+    ctx.save(); ctx.beginPath(); ctx.rect(from, y - bh, to - from, bh); ctx.clip(); ctx.fillStyle = color;
+    bars.forEach((b, i) => ctx.fillRect(left + i * one + 2 * u, y - bh * b / most, one - 4 * u, bh * b / most)); ctx.restore();
+  };
+  fill(C.cyan, left, at); fill('#3a4f7c', at, left + bw);
+  ctx.fillStyle = C.gold; ctx.fillRect(at - 2 * u, y - bh - 14 * u, 4 * u, bh + 14 * u);
+  text(ctx, `${goal} ms: HALF OF THE PRO ANSWERS ARE FASTER`, at + 14 * u, y - bh - 6 * u, 22 * u, C.gold, 'left', 800);
+  [100, 300, 500, 700, 900].forEach(ms => text(ctx, `${ms} ms`, left + (ms - 100) / 50 * one, y + 18 * u, 18 * u, C.dim, 'center', 700));
+}
+
 /** Draws a QR matrix with a white quiet zone; `size` is the full square including the zone. */
 export function drawQr(ctx: Ctx, m: boolean[][], x: number, y: number, size: number): void {
   const cell = size / (m.length + 8);
@@ -101,8 +116,8 @@ export const ATTRACT_CARD_MS = 6000, ATTRACT_CARDS = 4;
 
 const logoImg = typeof Image !== 'undefined' ? Object.assign(new Image(), { src: LOGO_URI }) : null;
 
-/** Which card is up. Moving the mouse brings the title back and keeps it there. */
-export const attractScene = (t: number, title?: Title): number => title?.held(t) ? 0 : Math.floor(t / ATTRACT_CARD_MS) % ATTRACT_CARDS;
+/** Which card is up. Moving the mouse brings the title back and keeps it there. An upright phone has room for the title only. */
+export const attractScene = (t: number, title?: Title): number => title?.held(t) || (touch() && innerHeight > innerWidth) ? 0 : Math.floor(t / ATTRACT_CARD_MS) % ATTRACT_CARDS;
 
 export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: LeaderboardEntry[], info?: AttractInfo, title = new Title()): void {
   const u = unit(w, h), real = t, scene = attractScene(t, title);
@@ -121,8 +136,7 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
     if(logoImg?.complete && logoImg.naturalWidth) ctx.drawImage(logoImg,64,33,65,65);
     text(ctx,'BEAT 281',146,68,31,C.white,'left',900);
     ctx.fillStyle='#142540';ctx.beginPath();ctx.roundRect(873,40,325,54,10);ctx.fill();
-    const touch=!!globalThis.matchMedia?.('(pointer: coarse)').matches;
-    text(ctx,(touch?'TAP HERE':'PRESS 2')+'   /   1V1 DUEL',1035,68,23,C.cyan,'center',850);
+    text(ctx,(touch()?'TAP HERE':'PRESS 2')+'   /   1V1 DUEL',1035,68,23,C.cyan,'center',850);
     ctx.save();
     ctx.transform(1,0,-0.09,1,24,0);
     text(ctx,scene===0?'CAN YOU BEAT':'YOUR TARGET',76,185,69,C.white,'left',900,0,594);
@@ -138,17 +152,17 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
       ctx.save();ctx.beginPath();ctx.roundRect(PLAY.x,PLAY.y,PLAY.w,PLAY.h,12);ctx.clip();
       const sx=PLAY.x-120+(t%2600)/1300*(PLAY.w+240);ctx.fillStyle='#ffffff38';ctx.beginPath();ctx.moveTo(sx,PLAY.y);ctx.lineTo(sx+46,PLAY.y);ctx.lineTo(sx+12,PLAY.y+PLAY.h);ctx.lineTo(sx-34,PLAY.y+PLAY.h);ctx.fill();ctx.restore();
     }
-    text(ctx,touch?'TAP TO PLAY SOLO':'CLICK TO PLAY SOLO',345,565,31,'#09051b','center',900,0,500);
-    text(ctx,(touch?'BEST WITH A MOUSE':'ONE MOUSE')+'    /    3 DRILLS + THE CALL    /    ~90 SEC',78,641,22,C.white,'left',800);
+    text(ctx,touch()?'TAP TO PLAY SOLO':'CLICK TO PLAY SOLO',345,565,31,'#09051b','center',900,0,500);
+    text(ctx,(touch()?'BEST WITH A MOUSE':'ONE MOUSE')+'    /    3 DRILLS + THE CALL    /    ~90 SEC',78,641,22,C.white,'left',800);
     ctx.fillStyle='#060e21d9';ctx.beginPath();ctx.roundRect(873,102,325,36,8);ctx.fill();
     text(ctx,title.hits?'WARM-UP HITS   '+title.hits:'WARM UP: SHOOT THE DRONE',1035,121,19,title.hits?C.gold:C.white,'center',850,0,305);
     ctx.restore();
-    if(touch && h>w) text(ctx,'TURN YOUR PHONE SIDEWAYS',w/2,h/2-460*u,64*u,C.gold,'center',900,0,w*.9);
+    if(touch() && h>w) text(ctx,'TURN YOUR PHONE SIDEWAYS',w/2,h/2-460*u,64*u,C.gold,'center',900,0,w*.9);
     footer(ctx,w,h,u);return;
   }
   if (logoImg?.complete && logoImg.naturalWidth) ctx.drawImage(logoImg, 24 * u, 24 * u, 96 * u, 96 * u);
   text(ctx, 'BEAT 281', w / 2, h * 0.115, 96 * u, C.cyan, 'center', 900, (18 + 18 * pulse) * u, w * 0.9);
-  if (info) text(ctx, 'CLICK FOR SOLO    /    PRESS 2 FOR 1V1', w / 2, h * 0.215, 34 * u, C.white, 'center', 700, 0, w * 0.9);
+  if (info) text(ctx, touch() ? 'TAP FOR SOLO' : 'CLICK FOR SOLO    /    PRESS 2 FOR 1V1', w / 2, h * 0.215, 34 * u, C.white, 'center', 700, 0, w * 0.9);
 
   // rotating card: today's top 10 / pro fact / beat the pros / demo
   const pw = Math.min(w * 0.94, 1180 * u), px = (w - pw) / 2, py = h * 0.28, ph = h * 0.5;
@@ -168,7 +182,8 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
     } else text(ctx, 'No scores yet. Be the first.', w / 2, mid + 20 * u, 44 * u, C.dim, 'center', 700, 0, pw * 0.9);
   } else if (idx === 1) {
     text(ctx, 'PRO DATA', w / 2, py + 44 * u, 34 * u, C.gold, 'center', 800);
-    text(ctx, facts[(Math.floor(t / (ATTRACT_CARD_MS * ATTRACT_CARDS)) * 2) % Math.max(1, facts.length)] ?? 'Real pro reaction data inside.', w / 2, mid + 20 * u, 56 * u, C.white, 'center', 800, 0, pw * 0.9);
+    text(ctx, facts[(Math.floor(t / (ATTRACT_CARD_MS * ATTRACT_CARDS)) * 2) % Math.max(1, facts.length)] ?? 'Real pro reaction data inside.', w / 2, py + 96 * u, 44 * u, C.white, 'center', 800, 0, pw * 0.9);
+    drawPros(ctx, w / 2, py + ph - 36 * u, Math.min(pw * .9, 980 * u), ph - 190 * u, u);
   } else if (idx === 2) {
     text(ctx, 'BEAT THE PROS', w / 2, mid - 40 * u, 110 * u, C.pink, 'center', 900, 24 * u, pw * 0.9);
     text(ctx, facts[2] ?? '3 drills and The Call. About 90 seconds.', w / 2, mid + 70 * u, 40 * u, C.white, 'center', 700, 0, pw * 0.92);
@@ -183,9 +198,9 @@ export function drawAttract(ctx: Ctx, w: number, h: number, t: number, top: Lead
   ctx.globalAlpha = 1;
 
   ctx.globalAlpha = 0.45 + 0.55 * pulse;
-  text(ctx, 'CLICK TO START', w / 2, h * 0.865, 60 * u, C.pink, 'center', 900, 24 * u, w * 0.9);
+  text(ctx, touch() ? 'TAP TO START' : 'CLICK TO START', w / 2, h * 0.865, 60 * u, C.pink, 'center', 900, 24 * u, w * 0.9);
   ctx.globalAlpha = 1;
-  const sub = info && info.games > 0 ? `TODAY'S BEST ${info.best.toLocaleString('en-US')}  ·  ${info.games} ${info.games === 1 ? 'SCORE' : 'SCORES'} SAVED` : '3 DRILLS + THE CALL · ABOUT 90 SEC · ONE MOUSE';
+  const sub = info && info.games > 0 ? `TODAY'S BEST ${info.best.toLocaleString('en-US')}  ·  ${info.games} ${info.games === 1 ? 'SCORE' : 'SCORES'} SAVED` : '3 DRILLS + THE CALL · ABOUT 90 SEC · ' + (touch() ? 'BEST WITH A MOUSE' : 'ONE MOUSE');
   text(ctx, sub, w / 2, h * 0.93, 28 * u, C.white, 'center', 700, 0, w * 0.9);
   footer(ctx, w, h, u);
 }
@@ -394,7 +409,7 @@ export function drawResult(ctx: Ctx, w: number, h: number, t: number, run: RunRe
     LINEUP.forEach((p,i) => { // a chip lights up when the player beat that median
       const won = ms < p.medianMs && t > 900+i*140, x = x0+i*(chip+4*u);
       ctx.fillStyle = won ? C.gold : '#060e21ed'; ctx.beginPath(); ctx.roundRect(x,y-18*u,chip,36*u,8*u); ctx.fill(); ctx.strokeStyle=(won ? C.gold : C.cyan)+'77'; ctx.lineWidth=1.5*u; ctx.stroke();
-      text(ctx,p.name,x+12*u,y,18*u,won ? C.bg : C.white,'left',800,0,72*u);
+      text(ctx,p.name,x+12*u,y,18*u,won ? C.bg : C.white,'left',800,0,64*u);
       text(ctx,p.medianMs+' ms',x+chip-12*u,y,18*u,won ? C.bg : C.cyan,'right',800);
     });
   } else label(run.medianReactionMs ? 'No benchmark available' : 'Hit back at least once in round 3 to compare with the pros',.738,21);
@@ -451,7 +466,15 @@ export function drawBoard(ctx: Ctx, w: number, h: number, t: number, top: Leader
   }
   panel(ctx, px, py, pw, ph, u);
   const list = top.slice(0, 10);
-  if (list.length) rows(ctx, list, px, py + 8 * u, pw, (ph - 16 * u) / 10, 36 * u, highlightAt, flash);
+  if (list.length) {
+    const rh = (ph - 16 * u) / 10;
+    rows(ctx, list, px + 10 * u, py + 8 * u, pw - 20 * u, rh, 36 * u, highlightAt, flash);
+    for (let i = list.length; i < 10; i++) { // an open place is an invitation
+      const y = py + 8 * u + rh * (i + .5), next = i === list.length;
+      text(ctx, `${i + 1}`, px + 53 * u, y, 36 * u, '#3d4a6b', 'right', 800);
+      text(ctx, next ? 'YOUR NAME HERE?' : 'OPEN', px + 75 * u, y, (next ? 30 : 24) * u, next ? C.white : '#3d4a6b', 'left', 700);
+    }
+  }
   else {
     text(ctx,'SET THE FIRST SCORE',mx,py+ph*.28,55*u,C.white,'center',900);
     text(ctx,targetMs()?'BEAT '+targetMs()+' ms':'BEAT 281',mx,py+ph*.51,92*u,C.cyan,'center',900,14*u);

@@ -2,6 +2,8 @@ type Context = CanvasRenderingContext2D;
 const full = Math.PI * 2;
 const motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 export const reduced = () => !!motion?.matches;
+/** Nobody has a mouse to click with on a phone. */
+export const touch = () => !!globalThis.matchMedia?.('(pointer: coarse)').matches;
 
 export function halo(c:Context,x:number,y:number,r:number,progress:number,col:string){
   c.save();c.translate(x,y);

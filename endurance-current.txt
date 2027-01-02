@@ -3,3 +3,9 @@ endurance: 1100 consecutive games at 500x, headless Chromium, 24 December 2026
 {"label":"half","games":567,"heapMB":2.15,"nodes":52,"listeners":10,"fps":60.2,"lsBytes":18704,"lsEntries":200,"t":"2026-12-24T09:46:31.049Z"}
 {"label":"end","games":1128,"heapMB":2.21,"nodes":52,"listeners":10,"fps":60.1,"lsBytes":18697,"lsEntries":200,"t":"2026-12-24T09:48:10.715Z"}
 1 passed (3.3m)
+
+repeated on the January build: 1100 consecutive games at 500x, headless Chromium, 2 January 2027
+{"label":"start","games":19,"heapMB":1.29,"nodes":52,"listeners":10,"fps":48.7,"lsBytes":3348,"lsEntries":18,"t":"2027-01-02T08:49:31.631Z"}
+{"label":"half","games":571,"heapMB":2.47,"nodes":52,"listeners":10,"fps":54.3,"lsBytes":49954,"lsEntries":571,"t":"2027-01-02T08:51:11.528Z"}
+{"label":"end","games":1123,"heapMB":2.24,"nodes":52,"listeners":10,"fps":54.2,"lsBytes":86137,"lsEntries":1000,"t":"2027-01-02T08:52:51.283Z"}
+1 passed (3.4m)

@@ -161,9 +161,9 @@ Open the repository in WebStorm. The run configurations [`All tests` and `Build`
 
 | Check | Today |
 |---|---|
-| `npm test` | 168 tests |
+| `npm test` | 173 tests |
 | `python3 -m unittest discover tools/grid` | 30 tests |
-| `npm run build && npm run e2e` | 32 browser scenarios |
+| `npm run build && npm run e2e` | 34 browser scenarios |
 | Automated rounds in a row | [1,128, zero recorded errors](endurance-current.txt) |
 
 The older screenshots above keep their original counts: 10, 14, 48, 95 and 96.
@@ -173,6 +173,7 @@ The older screenshots above keep their original counts: 10, 14, 48, 95 and 96.
 - I am one person. I chose the idea, the rules and what to throw away. AI coding agents wrote most of the code, the tests and the art scripts.
 - The first version was written outside a JetBrains IDE. WebStorm, Junie and Air came in later, for testing, review and the scoped edits shown here. The Call is the first part of the game that Junie wrote from start to finish.
 - Another AI coding agent helped me write the requests for The Call and check the answers. Junie ran from the terminal, without a connection to the open IDE.
+- The page that shows [both screens in one window](README.md#how-it-works) was added in January with other AI coding agents, outside the JetBrains tools.
 - I did not measure hours saved, and I did not use the WebStorm profiler.
 - The automated rounds show that the software holds up. No real visitors have played it at a booth yet.
 

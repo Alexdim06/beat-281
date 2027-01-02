@@ -2,7 +2,7 @@
 
 *Previously named Skyline Reflex. Unofficial entry for Cloud9 × JetBrains Sky’s The Limit 2026, Event Mini Game.*
 
-**[▶ Play now](https://alexdim06.github.io/beat-281/)** · [Watch the film, 2:27](https://youtu.be/JPcYsxbncyU) · [Open the second screen](https://alexdim06.github.io/beat-281/#board) · [Download the one file](https://github.com/Alexdim06/beat-281/releases/latest) · [For judges](JUDGES.md)
+**[▶ Play now](https://alexdim06.github.io/beat-281/)** · **[See both screens, a bot plays](https://alexdim06.github.io/beat-281/?both)** · [Watch the film, 2:27](https://youtu.be/JPcYsxbncyU) · [Open the second screen](https://alexdim06.github.io/beat-281/#board) · [Download the one file](https://github.com/Alexdim06/beat-281/releases/latest) · [For judges](JUDGES.md)
 
 [![Beat 281: they shoot first, can you hit back? Play it in the browser](assets/video-cover.png)](https://alexdim06.github.io/beat-281/)
 
@@ -13,7 +13,7 @@
 | Criterion | Short answer | Proof |
 | --- | --- | --- |
 | **Technology, JetBrains tools** | **Junie** built The Call from the match data to the crowd screen: 43 more TypeScript tests, 16 more Python tests. Then it wrote the rules of the building with 281 windows, and stopped twice before the first line because my idea had holes. **WebStorm** runs the tests and its inspections cover `app/`. **Air** made two scoped edits and caught a wrong number in this README | [The full story, with what went wrong](AI_SHOWCASE.md), [every request to Junie](docs/jetbrains/requests), [its project rules](.junie/AGENTS.md) |
-| **Design** | A complete loop: attract screen, three rounds, The Call, verdict, reset for the next visitor. A second screen for the crowd, where every round lights one of 281 windows | [Play it](https://alexdim06.github.io/beat-281/), [crowd screen](https://alexdim06.github.io/beat-281/#board) |
+| **Design** | A complete loop: attract screen, three rounds, The Call, verdict, reset for the next visitor. A second screen for the crowd, where every round lights one of 281 windows | [Play it](https://alexdim06.github.io/beat-281/), [both screens in one window](https://alexdim06.github.io/beat-281/?both) |
 | **Impact** | One plays, the queue takes part: The Call appears on the crowd screen, so everybody can shout an answer, and it calls out when a player passes today's #1. About 90 seconds each, no login, works offline, staff counters and CSV export. No field trial yet | [1,128 rounds in a row](endurance-current.txt) |
 | **Idea** | The opponent is a measured number: 281 ms, the median of 8,915 professional exchanges | [How it is measured](tools/grid/METRIC.md) |
 | **Presentation** | The film shows the whole loop | [Film, 2:27](https://youtu.be/JPcYsxbncyU), [two-minute path](JUDGES.md) |
@@ -35,7 +35,7 @@
 | --- | --- |
 | Works with the network cable out | TypeScript, Canvas and Web Audio, no runtime dependencies |
 | Local leaderboard, crowd screen, daily CSV export | [1,128 automated rounds in a row, zero recorded errors](endurance-current.txt) |
-| One-click rematch, automatic reset | [216 passing checks](#tests-and-qa) |
+| One-click rematch, automatic reset | [237 passing checks](#tests-and-qa) |
 | Two-player duel on one keyboard | Every room, robot and sound is [made in code](#art-and-sound-made-in-code) |
 
 <details>
@@ -74,11 +74,13 @@
 **Operator report.** Press `Shift+Alt+O` between players for a snapshot of completed rounds, completed rematches and rounds under the displayed benchmark. Export CSV or close with Escape. The game clock keeps running. Each completed rematch also counts as a completed round. Counts are for a single booth browser and local calendar day. They exclude untouched rounds, reset with the board and do not measure unique people. Test and autoplay rounds use separate storage. Only the best 200 scores are retained per day. Lower scores show OUTSIDE TOP 200.
 
 
-**Booth mode.** The attract screen rotates every 6 s through the playable title screen, a pro-data fact and today’s top 10. On the title screen visitors can warm up on the drone before they start. Hostiles and teammates differ in shape and posture as well as colour. `M` or `Shift+Alt+M` mutes (remembered in `localStorage`). A player who pressed at least once and then does nothing for 20 s is returned to the attract screen. Attract and board screens carry an "Unofficial entry" notice.
+**Booth mode.** The attract screen rotates every 6 s through the playable title screen, a chart of the pro answers with the 281 ms line in it, and today’s top 10. On a phone or a touch screen the texts say tap, not click. On the title screen visitors can warm up on the drone before they start. Hostiles and teammates differ in shape and posture as well as colour. `M` or `Shift+Alt+M` mutes (remembered in `localStorage`). A player who pressed at least once and then does nothing for 20 s is returned to the attract screen. Attract and board screens carry an "Unofficial entry" notice.
 
 **Kiosk mode.** Context menu, text selection and drag are blocked, a right click does not start a game, the screen returns to the attract loop by itself, and a hidden operator resets a game in under 100 ms (`Shift+Alt+R`). `Shift+Alt+C` pressed twice within 3 s clears today's board and operator counters, `Shift+Alt+B` opens the board window.
 
 **Second screen.** During a run, a same-origin BroadcastChannel sends temporary score updates to the crowd view at up to 10 Hz. The screen shows time, combo and the gap to the current leader. It returns to the standings on completion or after 1.5 s without updates. Use one game station per browser profile. Open the same page with `#board` in a second window or monitor. It shows the daily top list and updates live through `BroadcastChannel` and the `storage` event (measured 32 ms over http, 29 ms over `file://`). Scores stay in `localStorage` (max 1,000 per day, more than one mouse can play in 24 hours; 7 days kept).
+
+**Both screens in one window.** Add [`?both`](https://alexdim06.github.io/beat-281/?both) to the address and the player's screen and the crowd screen stand side by side. A bot starts to play at normal speed, with its scores on a separate test board; one button hands the game to you. It is meant for anybody who has one monitor and two minutes ([`both.ts`](app/stand/both.ts)).
 
 **Light the building.** Next to the top ten stands a dark building with 281 windows. Every finished round lights one: blue, or gold if the median was under 281 ms. The crowd screen shows each new light with the callsign, and the light on the roof is kept for round 281. So a visitor who will never reach the top ten still leaves something behind, and the queue has a goal for the day. Rules by Junie in [`building.ts`](app/game/building.ts), drawing in [`tower.ts`](app/stand/tower.ts).
 
@@ -142,14 +144,14 @@ All checks ran on the current build. GitHub repeats the type check, the build, t
 
 | Check | Result |
 |---|---|
-| Vitest unit tests | 168/168 |
+| Vitest unit tests | 173/173 |
 | Python `unittest` (tools/grid) | 30/30 |
-| Playwright E2E (HTTP, simulated HTTPS and `file://`) | 32/32 |
+| Playwright E2E (HTTP, simulated HTTPS and `file://`) | 34/34 |
 | `tsc --noEmit` | clean |
 | External requests during endurance test | 0 |
 | Operator reset mid-game (earlier build) | 76 ms (http) / 68 ms (file) |
 
-**1,100 rounds in a row.** The [latest log](endurance-current.txt) records 1,128 consecutive automated rounds with zero recorded errors, played by an automated input driver at 500x game time in headless Chromium. JS heap measured 1.33, 2.15 and 2.21 MB at the start, middle and end, with 52 DOM nodes, 10 listeners and about 60 FPS in all three samples. An [earlier log](endurance-1100.log) belongs to the previous version of the game. An accelerated test shows that the software holds up. It does not measure visitors or a real eight-hour day.
+**1,100 rounds in a row.** The [latest log](endurance-current.txt) records 1,128 consecutive automated rounds with zero recorded errors, played by an automated input driver at 500x game time in headless Chromium. JS heap measured 1.33, 2.15 and 2.21 MB at the start, middle and end, with 52 DOM nodes, 10 listeners and about 60 FPS in all three samples. The run was repeated on 2 January 2027 with the current build: 1,123 rounds, zero recorded errors, heap 1.29, 2.47 and 2.24 MB, 49 to 54 FPS on a busy laptop. An [earlier log](endurance-1100.log) belongs to the previous version of the game. An accelerated test shows that the software holds up. It does not measure visitors or a real eight-hour day.
 
 To repeat after building, run `ENDURANCE_GAMES=1100 ENDURANCE_SPEED=500 npm run e2e -- endurance.spec`. Normal mouse play always runs at 1×.
 
